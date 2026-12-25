@@ -1,0 +1,6 @@
+﻿ZCOOL KuHei (站酷酷黑)
+Source: ZCOOL (站酷) fonts, distributed via @fontpkg/zcool-ku-hei 3.12.0.
+Copyright belongs to ZCOOL (站酷). 站酷酷黑体 is published by ZCOOL for free
+personal and commercial use; attribution to ZCOOL is retained here.
+Official font page: https://www.zcool.com.cn/special/zcoolfonts/
+Embedded unmodified for the VJVision archive visual heading.

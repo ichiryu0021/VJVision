@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleDevelopmentRegion</key>
+    <string>zh_CN</string>
+    <key>CFBundleDisplayName</key>
+    <string>VJVision</string>
+    <key>CFBundleExecutable</key>
+    <string>VJVision</string>
+    <key>CFBundleIconFile</key>
+    <string>VJVision</string>
+    <key>CFBundleIdentifier</key>
+    <string>com.vjvision.macos</string>
+    <key>CFBundleInfoDictionaryVersion</key>
+    <string>6.0</string>
+    <key>CFBundleName</key>
+    <string>VJVision</string>
+    <key>CFBundlePackageType</key>
+    <string>APPL</string>
+    <key>CFBundleShortVersionString</key>
+    <string>3.0.0</string>
+    <key>CFBundleVersion</key>
+    <string>3.0.0</string>
+    <key>LSApplicationCategoryType</key>
+    <string>public.app-category.music</string>
+    <key>LSMinimumSystemVersion</key>
+    <string>13.0</string>
+    <key>LSMultipleInstancesProhibited</key>
+    <true/>
+    <key>NSHighResolutionCapable</key>
+    <true/>
+    <key>NSMicrophoneUsageDescription</key>
+    <string>VJVision 使用音频输入设备采集频谱并识别正在播放的曲目。不会上传或录制音频。 / VJVision reads an audio input device for live spectrum and track recognition. Audio never leaves this Mac.</string>
+    <key>NSLocalNetworkUsageDescription</key>
+    <string>VJVision 仅在本地局域网只读监听 ProDJ Link 播放器状态（UDP 50000–50002）。不会修改设备设置。 / VJVision listens read-only for ProDJ Link player status on the local network.</string>
+    <key>NSPrincipalClass</key>
+    <string>NSApplication</string>
+    <key>NSHumanReadableCopyright</key>
+    <string>Copyright © 2026 ichiryu0021. VJVision is MIT licensed. beat-link-cpp is EPL-2.0.</string>
+</dict>
+</plist>

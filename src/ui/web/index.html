@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-page="overview">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; font-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>VJVision // Archive Console</title>
+  <link rel="stylesheet" href="vendor/tongli/lcd-digits.css">
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="vendor/tongli/lcd-segments.js"></script>
+  <script defer src="vendor/tongli/lcd-digits.js"></script>
+  <script defer src="i18n.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <!-- frameless-window resize grips -->
+  <div class="rz rz-n" data-edge="n" aria-hidden="true"></div>
+  <div class="rz rz-s" data-edge="s" aria-hidden="true"></div>
+  <div class="rz rz-e" data-edge="e" aria-hidden="true"></div>
+  <div class="rz rz-w" data-edge="w" aria-hidden="true"></div>
+  <div class="rz rz-ne" data-edge="ne" aria-hidden="true"></div>
+  <div class="rz rz-nw" data-edge="nw" aria-hidden="true"></div>
+  <div class="rz rz-se" data-edge="se" aria-hidden="true"></div>
+  <div class="rz rz-sw" data-edge="sw" aria-hidden="true"></div>
+
+  <div class="app" id="app">
+    <header class="titlebar" id="titlebar">
+      <div class="tb-left">
+        <span class="brand-mark" aria-hidden="true"><span class="bm-core">VJ</span></span>
+        <span class="brand-word">VJVISION</span>
+        <span class="tb-slash">//</span>
+        <span class="brand-sub">ARCHIVE CONSOLE</span>
+        <span class="tb-build">S.03</span>
+        <span class="tb-preview" id="previewBadge" hidden>PREVIEW · SAMPLE DATA</span>
+      </div>
+      <div class="tb-center" aria-hidden="true">
+        <span class="tb-rule"></span>
+        <span class="tb-center-text">AUDIO RECORD / LOCAL NODE</span>
+        <span class="tb-rule"></span>
+      </div>
+      <div class="tb-right">
+        <div class="lang-switch" role="group" aria-label="Language">
+          <button type="button" data-lang="zh" class="is-on">中</button>
+          <button type="button" data-lang="en">EN</button>
+        </div>
+        <span class="lcd-slot lcd-clock" id="clock" aria-label="Local clock"></span>
+        <span class="tb-divider"></span>
+        <button type="button" class="win-btn" id="winMin" data-window="minimize" aria-label="Minimize">
+          <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6h8"/></svg>
+        </button>
+        <button type="button" class="win-btn" id="winMax" data-window="maximize" aria-label="Maximize">
+          <svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2.2" y="2.2" width="7.6" height="7.6"/></svg>
+        </button>
+        <button type="button" class="win-btn win-close" id="winClose" data-window="close" aria-label="Close">
+          <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="shell">
+      <aside class="rail">
+        <div class="archive-file">
+          <div class="af-top"><span>LOCAL ARCHIVE</span><span>FILE 03—A</span></div>
+          <div class="af-main">
+            <span class="af-num">03</span>
+            <div class="af-title">
+              <span>VJVISION</span>
+              <small>音声档案终端 / AUDIO DOSSIER</small>
+            </div>
+          </div>
+          <div class="af-bottom">
+            <span class="barcode" aria-hidden="true"></span>
+            <span>VJ—SYS—300</span>
+            <span class="local-stamp">LOCAL ONLY</span>
+          </div>
+        </div>
+
+        <nav class="nav" aria-label="Primary">
+          <button type="button" class="nav-item is-active" data-nav="overview">
+            <span class="nav-idx">00</span>
+            <span class="nav-txt"><span class="nav-zh" data-i18n="navOverview">总览</span><span class="nav-en">OVERVIEW</span></span>
+            <span class="nav-ind" aria-hidden="true"></span>
+          </button>
+          <button type="button" class="nav-item" data-nav="players">
+            <span class="nav-idx">01</span>
+            <span class="nav-txt"><span class="nav-zh" data-i18n="navPlayers">ProLink</span><span class="nav-en">PLAYER STATUS</span></span>
+            <span class="nav-ind" aria-hidden="true"></span>
+          </button>
+          <button type="button" class="nav-item" data-nav="archive">
+            <span class="nav-idx">02</span>
+            <span class="nav-txt"><span class="nav-zh" data-i18n="navArchive">曲库</span><span class="nav-en">ARCHIVE</span></span>
+            <span class="nav-ind" aria-hidden="true"></span>
+          </button>
+          <button type="button" class="nav-item" data-nav="visual">
+            <span class="nav-idx">03</span>
+            <span class="nav-txt"><span class="nav-zh" data-i18n="navVisual">视觉</span><span class="nav-en">OPTICS</span></span>
+            <span class="nav-ind" aria-hidden="true"></span>
+          </button>
+          <button type="button" class="nav-item" data-nav="decode">
+            <span class="nav-idx">04</span>
+            <span class="nav-txt"><span class="nav-zh" data-i18n="navDecode">识别</span><span class="nav-en">DECODE</span></span>
+            <span class="nav-ind" aria-hidden="true"></span>
+          </button>
+        </nav>
+
+        <div class="rail-ribbon" aria-hidden="true">
+            <span>WASAPI</span><span>·</span><span>FINGERPRINT</span><span>·</span><span>CHARGEBAR</span><span>·</span><span>WEBVIEW2</span>
+        </div>
+
+        <div class="rail-meta">
+          <div class="rm-row"><span>SESSION</span><b id="railSession">STANDBY</b></div>
+          <div class="rm-row"><span>ARCHIVE</span><b id="railCount">—</b></div>
+<div class="rm-row"><span>PROLINK</span><b id="railPlayers">—</b></div>
+<div class="rm-row"><span>LINK</span><b class="ok"><i></i>IN-PROCESS</b></div>
+<button type="button" class="rm-row rm-update" id="updateOpen" data-action="open-update" aria-label="Check for updates" title="GitHub Releases / Update">
+<span>UPDATE</span><b id="railUpdate">CHECK</b>
+</button>
+</div>
+<div class="rail-foot">
+<span>VJVISION <b id="railVersion">3.0.0</b></span>
+<span>NO PORT / LOCAL</span>
+</div>
+      </aside>
+
+      <main class="stage" id="stage">
+        <header class="page-head">
+          <div class="ph-left">
+            <div class="ph-kicker"><span class="ph-bracket">[</span><span id="pageCode">FILE 00</span><span class="ph-bracket">]</span> <span class="ph-kicker-dim">CONTROL SURFACE</span></div>
+            <h1><span id="pageTitle">控制总览</span><span class="h-en" id="pageEn">OVERVIEW</span></h1>
+            <p class="ph-desc" id="pageDesc">总览现场状态，控制可视化会话与音频输入。</p>
+          </div>
+          <div class="head-meta">
+            <div class="hm-row"><span>档案编号 / FILE NO.</span><b>VJ—03—261224</b></div>
+            <div class="hm-row"><span>清除等级 / CLEARANCE</span><b class="hm-accent">LOCAL ONLY</b></div>
+            <div class="hm-rule" aria-hidden="true"></div>
+            <div class="hm-row hm-small"><span>BRIDGE</span><b><i class="ok-dot"></i>IN-PROCESS</b></div>
+          </div>
+        </header>
+
+        <div class="pages">
+          <!-- ============================== OVERVIEW ============================== -->
+              <section class="page is-active" data-page="overview" aria-label="Overview">
+            <div class="grid">
+              <article class="panel session-panel">
+                <div class="panel-cap"><span><i class="tick"></i>00 / SESSION CONTROL</span><span class="cap-meta" id="sessionCap">SYS.READY</span></div>
+                <div class="session-graphics" aria-hidden="true">
+                  <svg viewBox="0 0 460 340" fill="none">
+                    <circle cx="330" cy="150" r="126" stroke="currentColor" stroke-width="1" opacity=".34"/>
+                    <circle cx="330" cy="150" r="94" stroke="currentColor" stroke-width="1" stroke-dasharray="2 7" opacity=".5"/>
+                    <circle cx="330" cy="150" r="58" stroke="currentColor" stroke-width="1" opacity=".35"/>
+                    <path d="M330 4v292M184 150h292" stroke="currentColor" stroke-width="1" opacity=".22"/>
+                    <path d="M292 112l76 76M368 112l-76 76" stroke="currentColor" stroke-width="1" opacity=".18"/>
+                    <path d="M330 24l8 126 8-126M330 276l8-126 8 126" stroke="currentColor" stroke-width="1" opacity=".22"/>
+                    <circle cx="330" cy="150" r="6" fill="currentColor" opacity=".7"/>
+                    <path d="M386 60l44-44M418 62l18-18M210 34h84M210 48h32" stroke="currentColor" stroke-width="1" opacity=".4"/>
+                  </svg>
+                  <span class="sg-num">03</span>
+                </div>
+                <div class="session-content">
+            <div class="eyebrow"><span class="blip"></span><span data-i18n="visualOutput">视觉输出</span><span class="sep">//</span><span>WASAPI → WEBVIEW2</span></div>
+                  <div class="session-state">
+                    <span class="session-dot" id="sessionDot" aria-hidden="true"></span>
+                    <h2 id="sessionHeadline">STANDBY</h2>
+                    <span class="session-cn" id="sessionCn" data-i18n="sessionStandby">待命中</span>
+                  </div>
+                  <div class="session-tags">
+                    <span class="mini-tag"><span data-i18n="tagVisual">视觉</span><b id="tagViz">镜像柱状</b></span>
+                    <span class="mini-tag"><span data-i18n="tagLibrary">曲库</span><b id="tagDb">—</b></span>
+                    <span class="mini-tag"><span data-i18n="tagDevice">音频</span><b id="tagDevice">默认回环</b></span>
+                  </div>
+                  <div class="session-actions">
+                    <button type="button" class="btn-deploy" id="vizToggle" data-action="toggle-viz">
+                      <span class="btn-code">01</span>
+                      <span class="btn-label"><b id="vizBtnText" data-i18n="startViz">启动可视化</b><small id="vizBtnSub">DEPLOY VISUALIZER</small></span>
+                      <span class="btn-arrow" aria-hidden="true">
+                        <svg viewBox="0 0 20 20" fill="none"><path d="M4 16L16 4M7 4h9v9"/></svg>
+                      </span>
+                    </button>
+                    <div class="key-hint">
+                      <span><kbd>F</kbd> <span data-i18n="fullscreen">全屏</span></span>
+                      <span class="kh-sep">/</span>
+                      <span><kbd>ESC</kbd> <span data-i18n="exitFullscreen">退出全屏</span></span>
+                    </div>
+                  </div>
+                </div>
+                <div class="session-foot">
+                  <span>CONSOLE v3.0.0</span>
+                  <span class="sf-mid">WASAPI / FINGERPRINT / CHARGEBAR</span>
+                  <span class="hazard-chip" aria-hidden="true"></span>
+                </div>
+              </article>
+
+              <article class="dossier battery-dossier" data-battery-scope aria-label="Music Battery">
+                <div class="dossier-inner">
+                  <div class="d-head">
+                    <div>
+                      <div class="d-kicker">FORM 02—B / TELEMETRY</div>
+                      <h2 class="d-title" data-i18n="batteryTitle">音乐电池</h2>
+                    </div>
+                    <div class="d-stamp" data-bat="stamp">STANDBY</div>
+                  </div>
+                  <div class="d-sub"><span>MUSIC BATTERY</span><span>CHARGEBAR ENGINE</span></div>
+
+                  <div class="bat-row">
+                    <div class="bat-label">
+                      <span class="bat-code">A</span>
+                      <div><b data-i18n="slot">当前槽位</b><small>SLOT / CURRENT</small></div>
+                      <span class="bat-id" data-bat="slot-id">—</span>
+                    </div>
+                    <div class="bat-flex">
+                      <div class="bat-cells" data-bat="slot-cells" aria-hidden="true"></div>
+                      <div class="bat-score"><span class="lcd-slot bat-lcd" data-bat="slot-val"></span><span>/10</span></div>
+                    </div>
+                  </div>
+
+                  <div class="bat-row candidate">
+                    <div class="bat-label">
+                      <span class="bat-code">B</span>
+                      <div><b data-i18n="candidate">候选曲目</b><small>CANDIDATE / CHALLENGER</small></div>
+                      <span class="bat-id" data-bat="cand-id">—</span>
+                    </div>
+                    <div class="bat-flex">
+                      <div class="bat-cells" data-bat="cand-cells" aria-hidden="true"></div>
+                      <div class="bat-score"><span class="lcd-slot bat-lcd" data-bat="cand-val"></span><span>/10</span></div>
+                    </div>
+                  </div>
+
+                  <div class="bat-event">
+                    <span class="ev-label" data-i18n="eventLabel">事件</span>
+                    <span class="ev-code" data-bat="ev-code">NONE</span>
+                    <span class="ev-name" data-bat="ev-name">—</span>
+                    <span class="ev-conf">conf <b data-bat="ev-conf">0.000</b></span>
+                  </div>
+                  <div class="d-foot">
+                    <span class="d-note" data-i18n="batteryNote">每拍先漏电再进票 · 空槽首曲需跨时间复核</span>
+                    <span class="d-serial">NO. VJ—03—BAT—10</span>
+                  </div>
+                </div>
+              </article>
+
+              <!-- NOW PLAYING — one card per loaded ProDJ Link player -->
+              <article class="panel nowplaying-panel" id="nowPlayingPanel" aria-label="Now playing">
+                <div class="panel-cap">
+                  <span><i class="tick"></i>NOW PLAYING / <span data-i18n="nowPlayingTitle">正在播放</span></span>
+                  <span class="cap-right"><span class="lcd-slot np-count" data-np-count></span> <span data-i18n="npChannels">路播放</span> <span class="cap-sep">/</span> <button type="button" class="np-link-btn" id="overviewLinkToggle" data-action="toggle-link" data-link-toggle><span data-link-toggle-text>开始监听</span></button> <span class="cap-sep">/</span> <button type="button" class="text-btn" data-action="go-players"><span data-i18n="npViewPlayers">ProLink</span> →</button></span>
+                </div>
+                <div class="np-grid" id="nowPlayingGrid" data-now-playing-grid></div>
+              </article>
+
+              <article class="panel audio-panel" aria-label="Audio link">
+                <div class="panel-cap">
+                  <span><i class="tick"></i>01 / AUDIO LINK</span>
+                  <button type="button" class="icon-btn" data-action="refresh-devices" aria-label="Refresh devices" title="Refresh">
+                    <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.5-3.55M13 2.8v3.2H9.8"/></svg>
+                  </button>
+                </div>
+                <div class="field">
+                  <label for="deviceSelectOverview" data-i18n="audioDevice">音频设备</label>
+                  <div class="select-wrap"><select id="deviceSelectOverview" data-device-select></select></div>
+                </div>
+                <div class="level-area">
+                  <div class="level-meter" data-level-meter aria-hidden="true"></div>
+                  <div class="level-meta"><span data-i18n="inputLevel">输入电平</span><span class="level-axis">LOW → HIGH</span><b>PEAK <span data-peak>0%</span></b></div>
+                </div>
+              </article>
+
+              <article class="panel library-mini" aria-label="Archive summary">
+                <div class="panel-cap"><span><i class="tick"></i>02 / ARCHIVE INDEX</span><span class="cap-meta">VJVision.db</span></div>
+                <div class="stat-line">
+                  <span class="lcd-slot stat-num" data-song-count></span>
+                  <span class="stat-unit" data-i18n="indexedTracks">已分析曲目</span>
+                </div>
+                <div class="path-line"><span data-i18n="musicDir">音乐目录</span><b data-music-dir>—</b></div>
+                <div class="mini-actions">
+                  <button type="button" class="btn btn-ghost btn-sm" data-action="go-archive"><span data-i18n="manageArchive">管理档案</span><span aria-hidden="true">→</span></button>
+                  <span class="mini-status" data-mini-index-status>READY</span>
+                </div>
+              </article>
+
+              <article class="panel optics-mini" aria-label="Optics summary">
+                <div class="panel-cap"><span><i class="tick"></i>03 / OPTICS</span><span class="cap-meta" id="opticsBgTag">DEFAULT</span></div>
+                <div class="optics-mini-body">
+                  <div class="optics-thumb" aria-hidden="true">
+                    <span class="ot-grid"></span>
+                    <span class="ot-glow"></span>
+                    <span class="ot-bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+                    <span class="ot-ring"></span>
+                  </div>
+                  <div class="optics-rows">
+                    <div><span data-i18n="waveform">波形</span><b id="miniVizMode">镜像柱状</b></div>
+                    <div><span data-i18n="rhythm">节奏纹理</span><b id="miniFx">分段扫描</b></div>
+                    <div><span data-i18n="performance">性能</span><b id="miniPerf">自动</b></div>
+                  </div>
+                </div>
+                <div class="mini-actions">
+                  <button type="button" class="btn btn-ghost btn-sm" data-action="go-visual"><span data-i18n="visualSettings">视觉配置</span><span aria-hidden="true">→</span></button>
+                  <span class="mini-status" id="opticsColorCode">#000000</span>
+                </div>
+              </article>
+
+              <article class="panel log-panel log-compact" aria-label="Event stream">
+                <div class="panel-cap">
+                  <span><i class="tick"></i>04 / EVENT STREAM</span>
+                  <span class="cap-right"><span id="logCount">0</span> EVENTS <span class="cap-sep">/</span> <button type="button" class="text-btn" data-action="go-decode"><span data-i18n="fullLog">完整日志</span> →</button></span>
+                </div>
+                <div class="log-lines" data-log data-log-limit="4"></div>
+              </article>
+            </div>
+          </section>
+
+          <!-- ============================== ARCHIVE ============================== -->
+          <section class="page" data-page="archive" aria-label="Archive">
+            <div class="grid">
+              <article class="dossier ledger-dossier">
+                <div class="dossier-inner">
+                  <div class="d-head">
+                    <div>
+                      <div class="d-kicker">FORM 01—L / FINGERPRINT LEDGER</div>
+                      <h2 class="d-title" data-i18n="archiveLedger">曲库档案</h2>
+                    </div>
+                    <div class="d-stamp" data-index-tag>EMPTY</div>
+                  </div>
+                  <div class="d-sub"><span>LOCAL FINGERPRINT INDEX</span><span>SCHEMA v3</span></div>
+                  <div class="ledger-count-row">
+                    <span class="lcd-slot ledger-count" data-song-count></span>
+                    <div class="ledger-unit"><span data-i18n="tracksIndexed">已分析曲目</span><small>TRACKS INDEXED / SQLITE</small></div>
+                  </div>
+                  <div class="ledger-rule" aria-hidden="true"></div>
+                  <div class="ledger-row">
+                    <span data-i18n="database">声纹数据库</span>
+                    <b data-db-path>—</b>
+                  </div>
+                  <div class="ledger-row">
+                    <span data-i18n="dataFolder">数据目录</span>
+                    <b data-data-dir>—</b>
+                    <button type="button" class="text-btn" data-action="open-data"><span data-i18n="open">打开</span> ↗</button>
+                  </div>
+                  <div class="ledger-note" data-i18n="ledgerNote">索引在本机生成；曲库文件与设置随 data 目录迁移。</div>
+                  <div class="d-foot">
+                    <span class="barcode barcode-long" aria-hidden="true"></span>
+                    <span class="d-serial">LEDGER / VJ—03—ARCHIVE</span>
+                  </div>
+                </div>
+              </article>
+
+              <article class="panel archive-ops">
+                <div class="panel-cap"><span><i class="tick"></i>01 / INDEX CONTROL</span><span class="cap-meta">BUILD &amp; REBUILD</span></div>
+                <div class="ops-body">
+                  <div class="field">
+                    <label for="musicInput" data-i18n="musicDir">音乐目录</label>
+                    <div class="input-row">
+                      <input id="musicInput" type="text" data-music-input spellcheck="false" autocomplete="off" placeholder="D:\Music\Archive">
+                      <button type="button" class="btn btn-ghost" data-action="browse-music"><span data-i18n="browse">浏览</span>…</button>
+                      <button type="button" class="btn btn-ghost btn-icon" data-action="open-music" aria-label="Open folder" title="Open folder">
+                        <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2 4.5h4l1.4 1.7H14v6.3H2z"/><path d="M2 6.2h12"/></svg>
+                      </button>
+                    </div>
+                    <p class="field-note" data-i18n="musicDirHint">支持本地音频文件；路径可手动编辑，也可通过系统对话框选择。</p>
+                  </div>
+
+                  <div class="ops-actions">
+                    <button type="button" class="btn btn-primary" data-action="analyze"><span class="btn-kicker">RUN</span><span data-i18n="analyze">开始分析</span></button>
+                    <button type="button" class="btn btn-ghost" data-action="cancel-index" hidden><span class="btn-kicker">STOP</span><span data-i18n="cancelAnalysis">取消分析</span></button>
+                    <button type="button" class="btn btn-danger-ghost" data-action="reindex"><span class="btn-kicker">PURGE</span><span data-i18n="forceReindex">强制重新分析</span></button>
+                  </div>
+
+                  <div class="progress-block">
+                    <div class="progress-head">
+                      <span class="progress-label" data-i18n="indexStatus">分析状态</span>
+                    <span class="lcd-slot progress-pct" data-index-percent></span>
+                    </div>
+                    <div class="progress-track"><span class="progress-fill" data-index-bar></span><span class="progress-ticks" aria-hidden="true"></span></div>
+                    <div class="progress-meta">
+                      <span data-index-status data-i18n="indexIdle">尚未开始</span>
+                      <span class="progress-detail" data-index-detail>—</span>
+                    </div>
+                  </div>
+
+                  <div class="result-grid">
+                    <div class="result-tile"><span data-i18n="resultOk">成功</span><b data-index-ok>—</b></div>
+                    <div class="result-tile"><span data-i18n="resultSkipped">跳过</span><b data-index-skipped>—</b></div>
+                    <div class="result-tile"><span data-i18n="resultFailed">失败</span><b data-index-failed>—</b></div>
+                  </div>
+                  <p class="ops-warning"><span class="warn-mark" aria-hidden="true">!</span><span data-i18n="reindexWarning">强制重新分析会清空现有全部声纹索引，并先停止当前可视化会话。</span></p>
+                </div>
+              </article>
+
+              <article class="panel log-panel log-full" aria-label="Full log">
+                <div class="panel-cap">
+                  <span><i class="tick"></i>02 / EVENT STREAM</span>
+                  <span class="cap-right"><span id="logCountArchive">0</span> EVENTS <span class="cap-sep">/</span> <span data-i18n="logHint">最新日志保留于当前会话</span></span>
+                </div>
+                <div class="log-lines" data-log></div>
+              </article>
+            </div>
+          </section>
+
+          <!-- ============================== VISUAL ============================== -->
+          <section class="page" data-page="visual" aria-label="Visual settings">
+            <div class="grid">
+              <article class="panel visual-bg">
+                <div class="panel-cap"><span><i class="tick"></i>01 / BACKGROUND &amp; ATMOSPHERE</span><span class="cap-meta" id="visualBgTag">DEFAULT</span></div>
+                <div class="panel-body">
+                  <div class="field">
+                    <label data-i18n="backgroundSource">背景来源</label>
+                    <div class="seg" data-set="bgMode" role="group">
+                      <button type="button" data-value="0" data-i18n="bgDefault">默认（内置）</button>
+                      <button type="button" data-value="1" data-i18n="bgCustom">自定义</button>
+                    </div>
+                  </div>
+
+                  <div class="bg-fields" data-bg-fields="0">
+                    <div class="field">
+                      <label data-i18n="bgColor">底色</label>
+                      <div class="color-row">
+                        <label class="color-chip"><input type="color" data-color-input aria-label="Background color"><span class="color-preview" data-color-preview></span></label>
+                        <code class="color-hex" data-color-hex>#000000</code>
+                        <div class="swatches" aria-label="Presets">
+                          <button type="button" class="swatch" data-color-swatch="#0b0d10" style="--sw:#0b0d10" aria-label="#0b0d10"></button>
+                          <button type="button" class="swatch" data-color-swatch="#1b2026" style="--sw:#1b2026" aria-label="#1b2026"></button>
+                          <button type="button" class="swatch" data-color-swatch="#e8e3d4" style="--sw:#e8e3d4" aria-label="#e8e3d4"></button>
+                          <button type="button" class="swatch" data-color-swatch="#ff5c2a" style="--sw:#ff5c2a" aria-label="#ff5c2a"></button>
+                          <button type="button" class="swatch" data-color-swatch="#0f2d2c" style="--sw:#0f2d2c" aria-label="#0f2d2c"></button>
+                          <button type="button" class="swatch" data-color-swatch="#321a45" style="--sw:#321a45" aria-label="#321a45"></button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="bg-fields" data-bg-fields="1" hidden>
+                    <div class="field">
+                      <label for="bgVideoInput" data-i18n="bgVideo">背景媒体</label>
+                      <div class="input-row">
+                        <input id="bgVideoInput" type="text" data-path-input="bgVideo" spellcheck="false" autocomplete="off" placeholder="GIF / WEBP / PNG / JPG / MP4 / MOV / MKV / AVI">
+                        <button type="button" class="btn btn-ghost" data-action="browse-bg"><span data-i18n="browse">浏览</span>…</button>
+                        <button type="button" class="btn btn-ghost" data-action="clear-bg"><span data-i18n="clear">清除</span></button>
+                      </div>
+                      <p class="field-note" data-i18n="bgMediaHint">支持 GIF / WEBP / PNG / JPG / MP4 / MOV / MKV / AVI；建议先选好素材再启动会话。</p>
+                    </div>
+                  </div>
+
+                  <div class="field slider-field" data-overlay-field>
+                    <div class="slider-head">
+                      <label for="overlayRange" data-i18n="bgOverlay">暗化遮罩</label>
+                      <output class="range-out" data-out="overlay">50%</output>
+                    </div>
+                    <input id="overlayRange" type="range" min="0" max="100" step="1" value="50" data-range="overlay">
+                    <div class="range-scale"><span>0%</span><span>50%</span><span>100%</span></div>
+                  </div>
+                </div>
+              </article>
+
+              <article class="panel visual-texture">
+                <div class="panel-cap"><span><i class="tick"></i>02 / MOTION TEXTURE</span><span class="cap-meta">OVERLAY LAYER</span></div>
+                <div class="panel-body">
+                  <div class="field">
+                    <label data-i18n="rhythm">节奏纹理</label>
+                    <div class="seg seg-wrap" data-set="fxTexture" role="group">
+                      <button type="button" data-value="-1" data-i18n="fxOff">关</button>
+                      <button type="button" data-value="0" data-i18n="fxRuler">脉冲标尺</button>
+                      <button type="button" data-value="1" data-i18n="fxMatrix">节拍点阵</button>
+                      <button type="button" data-value="2" data-i18n="fxRaster">分段扫描</button>
+                    </div>
+                    <p class="field-note" data-i18n="textureHint">独立叠加在任何背景之上；关闭纹理时性能模式不可用。</p>
+                  </div>
+                  <div class="field" data-perf-field>
+                    <label data-i18n="performance">性能模式</label>
+                    <div class="seg" data-set="performanceMode" role="group">
+                      <button type="button" data-value="0" data-i18n="perfAuto">自动</button>
+                      <button type="button" data-value="1" data-i18n="perfHigh">高</button>
+                      <button type="button" data-value="2" data-i18n="perfMid">中</button>
+                      <button type="button" data-value="3" data-i18n="perfLow">低</button>
+                    </div>
+                  </div>
+                  <div class="texture-strip" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+                </div>
+              </article>
+
+              <article class="panel visual-wave">
+                <div class="panel-cap"><span><i class="tick"></i>03 / WAVEFORM MODE</span><span class="cap-meta">64-BAND SPECTRUM</span></div>
+                <div class="panel-body">
+                  <div class="wave-grid" role="group" data-set="vizMode">
+                    <button type="button" class="wave-card" data-value="0">
+                      <span class="wave-glyph wg-mirror" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+                      <span class="wave-meta"><b class="wave-code">M—01</b><span class="wave-name" data-i18n="vizMirrored">镜像柱状</span><small>MIRRORED BARS</small></span>
+                    </button>
+                    <button type="button" class="wave-card" data-value="1">
+                      <span class="wave-glyph wg-radial" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+                      <span class="wave-meta"><b class="wave-code">R—02</b><span class="wave-name" data-i18n="vizRadial">放射状</span><small>RADIAL</small></span>
+                    </button>
+                    <button type="button" class="wave-card" data-value="2">
+                      <span class="wave-glyph wg-waterfall" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+                      <span class="wave-meta"><b class="wave-code">W—03</b><span class="wave-name" data-i18n="vizWaterfall">瀑布图</span><small>WATERFALL</small></span>
+                    </button>
+                  </div>
+                  <p class="field-note" data-i18n="waveHint">切换后即时应用于当前可视化会话；波形配色由封面主色驱动。</p>
+                </div>
+              </article>
+
+              <article class="panel visual-logo">
+                <div class="panel-cap"><span><i class="tick"></i>04 / STANDBY IDENTITY</span><span class="cap-meta">DJ NAME</span></div>
+        <div class="panel-body">
+          <div class="field">
+            <label for="djNameInput" data-i18n="djName">DJ 名</label>
+            <div class="input-row">
+              <input id="djNameInput" type="text" maxlength="20" data-dj-name spellcheck="false" autocomplete="off" autocapitalize="characters" placeholder="VJVISION">
+            </div>
+          </div>
+          <div class="field" hidden data-standby-logo-ui>
+            <label for="standbyInput" data-i18n="standbyLogo">待机 Logo</label>
+                    <div class="input-row">
+                      <input id="standbyInput" type="text" data-path-input="standby" spellcheck="false" autocomplete="off" placeholder="PNG / JPG / GIF / WEBP">
+                      <button type="button" class="btn btn-ghost" data-action="browse-standby"><span data-i18n="browse">浏览</span>…</button>
+                      <button type="button" class="btn btn-ghost" data-action="clear-standby"><span data-i18n="clear">清除</span></button>
+                    </div>
+                  </div>
+                  <div class="field slider-field" hidden data-standby-logo-ui>
+                    <div class="slider-head">
+                      <label for="logoStandbyRange" data-i18n="logoStandbySize">待机 Logo 尺寸</label>
+                      <span class="slider-side"><output class="range-out" data-out="logoStandby">1.00×</output><button type="button" class="text-btn" data-reset="logoStandby" data-i18n="reset">重置</button></span>
+                    </div>
+                    <input id="logoStandbyRange" type="range" min="30" max="150" step="1" value="100" data-range="logoStandby">
+                    <div class="range-scale"><span>0.30×</span><span>0.90×</span><span>1.50×</span></div>
+                  </div>
+                  <div class="field slider-field" hidden data-standby-logo-ui>
+                    <div class="slider-head">
+                      <label for="logoPlayingRange" data-i18n="logoPlayingSize">播放 Logo 尺寸</label>
+                      <span class="slider-side"><output class="range-out" data-out="logoPlaying">0.30×</output><button type="button" class="text-btn" data-reset="logoPlaying" data-i18n="reset">重置</button></span>
+                    </div>
+                    <input id="logoPlayingRange" type="range" min="5" max="80" step="1" value="30" data-range="logoPlaying">
+                    <div class="range-scale"><span>0.05×</span><span>0.42×</span><span>0.80×</span></div>
+                  </div>
+                  <p class="field-note" hidden data-i18n="logoHint">待机标识优先于自动发现的 data/standby.png；尺寸更改会即时预览。</p>
+                </div>
+              </article>
+            </div>
+          </section>
+
+          <!-- ============================== DECODE ============================== -->
+          <section class="page" data-page="decode" aria-label="Decode monitor">
+            <div class="grid">
+              <article class="panel decode-audio">
+                <div class="panel-cap">
+                  <span><i class="tick"></i>01 / AUDIO INPUT</span>
+                  <button type="button" class="icon-btn" data-action="refresh-devices" aria-label="Refresh devices" title="Refresh">
+                    <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.5-3.55M13 2.8v3.2H9.8"/></svg>
+                  </button>
+                </div>
+                <div class="decode-audio-body">
+                  <div class="field">
+                    <label for="deviceSelectDecode" data-i18n="audioDevice">音频设备</label>
+                    <div class="select-wrap"><select id="deviceSelectDecode" data-device-select></select></div>
+                    <p class="field-note" data-i18n="deviceHint">按稳定端点 ID 记忆设备；运行中设备锁定。</p>
+                  </div>
+                  <div class="decode-level">
+                    <div class="level-meter level-meter-big" data-level-meter aria-hidden="true"></div>
+                    <div class="level-meta"><span data-i18n="inputLevel">输入电平</span><span class="level-axis">LOW → HIGH</span><b>PEAK <span data-peak>0%</span></b></div>
+                    <div class="decode-id-row"><span>ENDPOINT</span><code data-device-id>—</code></div>
+                  </div>
+                </div>
+              </article>
+
+              <article class="panel decode-chain">
+                <div class="panel-cap"><span><i class="tick"></i>02 / RECOGNITION PIPELINE</span><span class="cap-meta">LOCAL / REAL-TIME</span></div>
+                <div class="chain-body">
+                  <div class="chain-step"><span class="chain-num">01</span><div><b data-i18n="chainAudio">WASAPI 回环采集</b><small>LOOPBACK / 44.1K / FLOAT32</small></div><span class="chain-tag">AUDIO</span></div>
+                  <div class="chain-step"><span class="chain-num">02</span><div><b data-i18n="chainFingerprint">四相位声纹哈希</b><small>STFT → PEAKS → HASH</small></div><span class="chain-tag">FP</span></div>
+                  <div class="chain-step"><span class="chain-num">03</span><div><b data-i18n="chainAlign">SQLite 对齐投票</b><small>OFFSET CLUSTER / VOTES</small></div><span class="chain-tag">DB</span></div>
+                  <div class="chain-step"><span class="chain-num">04</span><div><b data-i18n="chainBattery">音乐电池决策</b><small>CHARGEBAR / LEAKY BUCKET</small></div><span class="chain-tag">DECIDE</span></div>
+                  <div class="chain-foot"><span class="chain-status-dot" id="chainDot"></span><span id="chainStatus">STANDBY / 等待会话</span></div>
+                </div>
+              </article>
+
+              <article class="dossier battery-dossier" data-battery-scope aria-label="Music Battery">
+                <div class="dossier-inner">
+                  <div class="d-head">
+                    <div>
+                      <div class="d-kicker">FORM 02—B / TELEMETRY</div>
+                      <h2 class="d-title" data-i18n="batteryTitle">音乐电池</h2>
+                    </div>
+                    <div class="d-stamp" data-bat="stamp">STANDBY</div>
+                  </div>
+                  <div class="d-sub"><span>MUSIC BATTERY</span><span>CHARGEBAR ENGINE</span></div>
+                  <div class="bat-row">
+                    <div class="bat-label">
+                      <span class="bat-code">A</span>
+                      <div><b data-i18n="slot">当前槽位</b><small>SLOT / CURRENT</small></div>
+                      <span class="bat-id" data-bat="slot-id">—</span>
+                    </div>
+                    <div class="bat-flex">
+                      <div class="bat-cells" data-bat="slot-cells" aria-hidden="true"></div>
+                      <div class="bat-score"><span class="lcd-slot bat-lcd" data-bat="slot-val"></span><span>/10</span></div>
+                    </div>
+                  </div>
+                  <div class="bat-row candidate">
+                    <div class="bat-label">
+                      <span class="bat-code">B</span>
+                      <div><b data-i18n="candidate">候选曲目</b><small>CANDIDATE / CHALLENGER</small></div>
+                      <span class="bat-id" data-bat="cand-id">—</span>
+                    </div>
+                    <div class="bat-flex">
+                      <div class="bat-cells" data-bat="cand-cells" aria-hidden="true"></div>
+                      <div class="bat-score"><span class="lcd-slot bat-lcd" data-bat="cand-val"></span><span>/10</span></div>
+                    </div>
+                  </div>
+                  <div class="bat-event">
+                    <span class="ev-label" data-i18n="eventLabel">事件</span>
+                    <span class="ev-code" data-bat="ev-code">NONE</span>
+                    <span class="ev-name" data-bat="ev-name">—</span>
+                    <span class="ev-conf">conf <b data-bat="ev-conf">0.000</b></span>
+                  </div>
+                  <div class="d-foot">
+                    <span class="d-note" data-i18n="batteryNote">每拍先漏电再进票 · 空槽首曲需跨时间复核</span>
+                    <span class="d-serial">NO. VJ—03—BAT—10</span>
+                  </div>
+                </div>
+              </article>
+
+              <article class="panel log-panel log-full decode-log" aria-label="Full event stream">
+                <div class="panel-cap">
+                  <span><i class="tick"></i>03 / EVENT STREAM</span>
+                  <span class="cap-right"><span id="logCountDecode">0</span> EVENTS <span class="cap-sep">/</span> <button type="button" class="text-btn" data-action="clear-view"><span data-i18n="clearView">清空视图</span></button></span>
+                </div>
+                <div class="log-lines" data-log></div>
+              </article>
+            </div>
+          </section>
+
+          <!-- ============================== PLAYERS / PRODJ LINK ============================== -->
+          <section class="page" data-page="players" aria-label="ProDJ Link player status">
+            <article class="panel link-bar">
+              <div class="link-state">
+                <span class="link-led" id="linkLed" aria-hidden="true"></span>
+                <div>
+                  <div class="lb-kicker">PRODJ LINK // LOCAL NETWORK MONITOR</div>
+                  <div class="lb-title" id="linkTitle">LINK 未启用</div>
+                </div>
+              </div>
+              <div class="link-meta">
+                <div><span>INTERFACE</span><select class="link-iface" data-link-interface aria-label="Network interface"><option value="">AUTO / 自动</option></select></div>
+                <div><span>NODE</span><b id="linkNode">—</b></div>
+                <div><span>PLAYERS</span><b><span class="lcd-slot lcd-count" data-link-count></span> <span class="lm-den">/ 6</span></b></div>
+                <div><span>PROTOCOL</span><b>UDP · DBSERVER</b></div>
+              </div>
+              <div class="link-actions">
+                <button type="button" class="btn btn-primary" data-action="toggle-link" id="linkToggle"><span class="btn-kicker">LINK</span><span id="linkToggleText" data-i18n="startLink">开启监测</span></button>
+              </div>
+            </article>
+
+            <div class="link-alert" id="linkAlert" hidden>
+              <span class="warn-mark" aria-hidden="true">!</span>
+              <span id="linkAlertText"></span>
+            </div>
+
+            <div class="players-grid" id="playersGrid"></div>
+
+            <div class="link-footnote">
+              <span class="lf-mark" aria-hidden="true">i</span>
+              <span data-i18n="playersNote">ProDJ Link 为只读监测，不替代现有指纹识曲与音乐电池判定。需与 CDJ / XDJ 处于同一局域网；同机运行 rekordbox 时请先退出以避免端口占用。</span>
+              <span class="lf-code">READ-ONLY / ADDITIVE SOURCE</span>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Update modal (GitHub Releases) -->
+  <div class="modal-layer" id="updateLayer" hidden>
+    <div class="modal-backdrop" data-update-close></div>
+    <div class="modal update-modal" role="dialog" aria-modal="true" aria-labelledby="updTitle">
+      <div class="modal-stripe" aria-hidden="true"></div>
+      <button type="button" class="upd-x" data-update-close aria-label="Close">×</button>
+      <div class="modal-kicker">GITHUB RELEASES // VJVISION AUTO UPDATE</div>
+      <h2 id="updTitle" data-i18n="updTitle">软件更新</h2>
+      <p id="updSummary" data-i18n="updSummary">从 GitHub Releases 检查新版本；自动后台下载并校验 SHA-256，确认后重启安装。</p>
+      <div class="upd-versions">
+        <span>LOCAL <b id="updCurrent">3.0.0</b></span>
+        <i aria-hidden="true">→</i>
+        <span>LATEST <b id="updLatest">—</b></span>
+        <em id="updMode">PORTABLE</em>
+      </div>
+      <div class="upd-track" id="updTrack"><span id="updBar"></span></div>
+      <div class="upd-status"><span id="updStatus">—</span><span id="updPct"></span></div>
+      <div class="upd-notes" id="updNotesWrap" hidden>
+        <div class="upd-notes-cap">RELEASE NOTES</div>
+        <div class="upd-notes-body" id="updNotes"></div>
+      </div>
+      <div class="upd-meta">
+        <span id="updAsset">—</span>
+        <span id="updSource">github.com/ichiryu0021/VJVision</span>
+      </div>
+      <div class="modal-actions upd-actions">
+        <button type="button" class="btn btn-ghost btn-sm" id="updCheck" data-update-action="check" data-i18n="updCheck">检查更新</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="updPage" data-update-action="page"><span data-i18n="updPage">打开发布页</span><span aria-hidden="true">↗</span></button>
+        <button type="button" class="btn btn-primary" id="updApply" data-update-action="apply" hidden><span data-i18n="updApply">重启并更新</span><span aria-hidden="true">→</span></button>
+        <button type="button" class="btn btn-ghost" data-update-close data-i18n="close">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirmation modal -->
+  <div class="modal-layer" id="modalLayer" hidden>
+    <div class="modal-backdrop" data-modal-cancel></div>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-stripe" aria-hidden="true"></div>
+      <div class="modal-kicker" id="modalKicker">DESTRUCTIVE ACTION // REQUIRES CONFIRMATION</div>
+      <h2 id="modalTitle">确认清空并重析</h2>
+      <p id="modalBody">将清除现有全部声纹数据并从当前音乐目录重新分析。可视化会话会先停止。</p>
+      <div class="modal-rule" aria-hidden="true"></div>
+      <div class="modal-meta"><span>ACTION</span><b>PURGE + REBUILD</b><span>SCOPE</span><b>LOCAL FINGERPRINT INDEX</b></div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" id="modalCancel" data-modal-cancel data-i18n="cancel">取消</button>
+        <button type="button" class="btn btn-danger" id="modalConfirm"><span data-i18n="confirmPurge">确认清除并重析</span><span aria-hidden="true">→</span></button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+</body>
+</html>

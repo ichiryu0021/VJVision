@@ -2,6 +2,7 @@
 // Returns int16 mono samples (averaged down to mono).
 #pragma once
 #include "path_util.h"
+#include <cstdio>
 #include <cstdint>
 #include <cstring>
 #include <string>
@@ -31,8 +32,10 @@ inline int32_t read_i24_le(const uint8_t* p) {
 }
 
 inline WavData readWav(const std::string& path) {
-    FILE* f = nullptr;
-    if (_wfopen_s(&f, pathutil::utf8ToWide(path).c_str(), L"rb") != 0 || !f)
+    // Windows: original wide-path _wfopen_s behaviour (via pathutil::fopenUtf8);
+    // macOS/POSIX: plain fopen on the UTF-8 byte path.
+    FILE* f = pathutil::fopenUtf8(path, "rb");
+    if (!f)
         throw std::runtime_error("Cannot open WAV: " + path);
     fseek(f, 0, SEEK_END);
     long fsize = ftell(f);

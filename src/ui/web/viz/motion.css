@@ -1,0 +1,289 @@
+/* ==========================================================================
+   VJVision 3.0 — motion-v3 (motion-v2 timing + cover crossfade layers)
+   Longer, more composed industrial transitions + crisp HUD power-on flicker.
+   Only motion-layer rules: layout, fonts, colours, background structure and
+   all historical docs remain untouched.
+   ========================================================================== */
+:root {
+  --mv-ease-v2: cubic-bezier(0.22, 1, 0.36, 1);
+  --mv-ease-in-v2: cubic-bezier(0.4, 0, 0.8, 0.6);
+  --mv-ease-sweep: cubic-bezier(0.22, 0.8, 0.2, 1);
+}
+
+/* Pre-promote every container that takes part in a transition BEFORE the
+   first transition frame, so the browser does not build new layers mid-flight. */
+.playing > .cover-col,
+.playing > .info-col,
+.playing .now-row,
+.playing .title-block,
+.playing .meta-strip,
+.playing .spectrum-panel,
+.win-standby,
+.win-standby .ws-copy,
+.win-standby .ws-index,
+.win-standby .ws-hud,
+.win-standby .ws-edge,
+.win-standby .ws-corner-l,
+.win-standby .ws-corner-r {
+  will-change: transform, opacity;
+}
+.playing .title,
+.playing .artist-row,
+.playing .now-state,
+.playing .now-tag,
+.playing .sp-index,
+.win-standby .ws-word {
+  will-change: opacity;
+}
+
+/* ───────────────────────── STANDBY ↔ PLAYING layer transitions ───────────── */
+.win-standby {
+  transform: translate3d(0, 0, 0) scale(1);
+  /* returning from playing: hold 0.22s, then a composed 0.72s slide-in */
+  transition:
+    opacity 0.68s var(--mv-ease-v2) 0.22s,
+    transform 0.72s var(--mv-ease-v2) 0.22s,
+    visibility 0s linear 0.22s;
+}
+body.is-track .win-standby,
+.app[data-state="playing"] .win-standby {
+  opacity: 0;
+  visibility: hidden;
+  transform: translate3d(-32px, 0, 0) scale(0.992);
+  /* leaving standby: 0.38s slide + fade, ease-out cubic-bezier(0.22,1,0.36,1) */
+  transition:
+    opacity 0.38s var(--mv-ease-v2),
+    transform 0.38s var(--mv-ease-v2),
+    visibility 0s linear 0.38s;
+}
+
+/* The playing host only gates visibility; modules are animated individually
+   with WAAPI. Exit animations stay filled (opacity 0) until 0.42s, when the
+   host becomes hidden — modules never pop back during a transition. */
+.app[data-state="playing"] .playing {
+  opacity: 1;
+  visibility: visible;
+  transition: none;
+}
+.app[data-state="standby"] .playing {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.01s linear 0.42s, visibility 0s linear 0.42s;
+}
+
+/* ───────────────────────── dynamic background (structure unchanged) ─────── */
+.mv-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 5; /* above bg-grid (5, earlier), below fxCanvas (6) / stage (10) */
+  overflow: hidden;
+  pointer-events: none;
+  contain: layout paint style;
+  /* own size container: ambient fields / scan line use cqw/cqh so they keep
+     the same proportions under #app zoom=2 (vw/vh used to double at fullscreen) */
+  container-type: size;
+  opacity: calc(0.80 + var(--mv-energy, 0) * 0.26);
+  transition: opacity 0.8s linear;
+}
+.win-standby > .mv-bg {
+  z-index: 1; /* above standby gradient/grid + 03 watermark, below copy z3/index z2 */
+  opacity: 0.42; /* dimmer to match the reference's restrained dark field */
+  transition: none;
+}
+.mv-field {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+  will-change: transform;
+}
+.mv-field-a {
+  width: 72cqw;
+  height: 72cqw;
+  left: -20cqw;
+  top: -28cqw;
+  background: radial-gradient(circle at 50% 50%,
+    rgba(255, 112, 62, 0.17) 0%,
+    rgba(196, 116, 82, 0.075) 34%,
+    transparent 68%);
+  animation: mv-drift-a 22s ease-in-out infinite alternate;
+}
+.mv-field-b {
+  width: 64cqw;
+  height: 64cqw;
+  right: -20cqw;
+  bottom: -30cqw;
+  background: radial-gradient(circle at 50% 50%,
+    rgba(176, 158, 136, 0.13) 0%,
+    rgba(124, 224, 211, 0.055) 40%,
+    transparent 70%);
+  animation: mv-drift-b 28s ease-in-out infinite alternate;
+}
+@keyframes mv-drift-a {
+  0% { transform: translate3d(-2.5%, -1.5%, 0) scale(1); }
+  100% { transform: translate3d(3.5%, 2.5%, 0) scale(1.08); }
+}
+@keyframes mv-drift-b {
+  0% { transform: translate3d(2%, 2%, 0) scale(1.04); }
+  100% { transform: translate3d(-3%, -2%, 0) scale(1); }
+}
+
+/* very low-opacity telemetry scan band, slowly sweeping left → right */
+.mv-scanband {
+  position: absolute;
+  top: -12%;
+  bottom: -12%;
+  left: 0;
+  width: 32%;
+  background: linear-gradient(90deg,
+    transparent 0%,
+    rgba(255, 146, 100, 0.032) 28%,
+    rgba(255, 214, 184, 0.072) 50%,
+    rgba(255, 146, 100, 0.032) 72%,
+    transparent 100%);
+  transform: translate3d(-135%, 0, 0);
+  animation: mv-scan-band 15s linear infinite;
+  will-change: transform;
+  pointer-events: none;
+}
+@keyframes mv-scan-band {
+  0% { transform: translate3d(-135%, 0, 0); }
+  100% { transform: translate3d(450%, 0, 0); }
+}
+
+/* slim telemetry line drifting top → bottom, extremely faint */
+.mv-scanline {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 1px;
+  background: linear-gradient(90deg,
+    transparent 0%,
+    rgba(255, 150, 106, 0.12) 24%,
+    rgba(255, 224, 200, 0.30) 50%,
+    rgba(255, 150, 106, 0.12) 76%,
+    transparent 100%);
+  opacity: 0;
+  animation: mv-scan-line 12s linear infinite;
+  will-change: transform, opacity;
+  pointer-events: none;
+}
+@keyframes mv-scan-line {
+  0% { transform: translate3d(0, -4cqh, 0); opacity: 0; }
+  6% { opacity: 0.55; }
+  92% { opacity: 0.42; }
+  100% { transform: translate3d(0, 104cqh, 0); opacity: 0; }
+}
+
+/* tiny engineering cross-hair marks pulsing gently on the grid */
+.mv-mark {
+  position: absolute;
+  width: 13px;
+  height: 13px;
+  pointer-events: none;
+  opacity: 0.16;
+  animation: mv-mark-pulse 8s ease-in-out infinite alternate;
+}
+.mv-mark::before,
+.mv-mark::after {
+  content: "";
+  position: absolute;
+  background: rgba(255, 162, 124, 0.55);
+}
+.mv-mark::before { left: 50%; top: 0; width: 1px; height: 100%; }
+.mv-mark::after { top: 50%; left: 0; height: 1px; width: 100%; }
+.mv-mark-1 { left: 16%; top: 22%; animation-delay: -1.5s; }
+.mv-mark-2 { right: 18%; top: 28%; animation-delay: -4s; }
+.mv-mark-3 { left: 22%; bottom: 20%; animation-delay: -6s; }
+.mv-mark-4 { right: 14%; bottom: 26%; animation-delay: -2.5s; }
+@keyframes mv-mark-pulse {
+  from { opacity: 0.10; }
+  to { opacity: 0.32; }
+}
+
+/* only the layer that belongs to the current state keeps animating */
+/* Unified base B: the playing backdrop (incl. its ambient mv-bg) keeps running
+   in standby too, so standby -> ON AIR has one continuous base, no restart. */
+.app[data-state="playing"] .win-standby > .mv-bg * { animation-play-state: paused; }
+
+/* ───────────────────────── signal-lock sweep ────────────────────────────── */
+.mv-lock-sweep {
+  /* appended inside #app (app-local layout px, already ÷ zoom by motion.js) */
+  position: absolute;
+  height: 1px;
+  z-index: 9999;
+  pointer-events: none;
+  overflow: hidden;
+  opacity: 0;
+}
+.mv-lock-sweep > i {
+  display: block;
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 38%;
+  height: 100%;
+  background: linear-gradient(90deg,
+    transparent 0%,
+    rgba(255, 98, 48, 0.82) 28%,
+    #ffd6ba 52%,
+    rgba(255, 98, 48, 0.82) 74%,
+    transparent 100%);
+  will-change: transform;
+}
+
+/* Cover crossfade layers, children of .cover-spin so they rotate with the
+   record continuously during the fade (old out → new in, 840 ms total). */
+.mv-cover-old,
+.mv-cover-new {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+  pointer-events: none;
+  will-change: opacity;
+  opacity: 0;
+}
+.mv-cover-old { z-index: 2; }
+.mv-cover-new { z-index: 3; }
+
+/* old title block clone that slides out while the new title is still hidden */
+.mv-old-track {
+  pointer-events: none !important;
+  z-index: 200 !important;
+  margin: 0 !important;
+  overflow: hidden !important;
+  transform-origin: 50% 50%;
+  will-change: transform, opacity;
+}
+
+/* ───────────────────────── reduced motion ───────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .cover-spin { animation: none !important; }
+  .mv-cover-old, .mv-cover-new { display: none !important; }
+  .mv-bg * { animation: none !important; }
+  .mv-scanband, .mv-scanline { opacity: 0 !important; }
+  .mv-bg { transition: none !important; }
+  .win-standby {
+    transform: none !important;
+    transition: opacity 0.01s linear, visibility 0s linear 0s !important;
+  }
+  body.is-track .win-standby,
+  .app[data-state="playing"] .win-standby {
+    transform: none !important;
+    transition: opacity 0.01s linear, visibility 0s linear 0s !important;
+  }
+  .app[data-state="playing"] .playing {
+    opacity: 1 !important;
+    visibility: visible !important;
+    transition: none !important;
+  }
+  .app[data-state="standby"] .playing {
+    opacity: 0 !important;
+    visibility: hidden !important;
+    transition: none !important;
+  }
+}

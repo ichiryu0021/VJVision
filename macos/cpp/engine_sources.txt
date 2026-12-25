@@ -1,0 +1,240 @@
+# VJVision 3.0 — macOS audio engine: shared-source build list (audio-core)
+# ============================================================================
+# PARITY 5197ca2 (2026-12-25): engine synced to Windows master 5197ca2:
+#   * new SpectrumAnalyzer (64 log display bands / 8192 zero-pad / rawOut Mel
+#     for BeatTracker / logRawOut for reference matching) + new display peak;
+#   * ProDJ Link metadata fallback (set/clear/paused, hold semantics);
+#   * reference-waveform 3-band display matching (reads the in-process beatlink
+#     singletons when compiled with beatlink headers; test override otherwise);
+#   * lightweight vj_engine_read_level() (console 01 / AUDIO LINK meter, 64 bins).
+# Verified with Apple clang 21.0.0 (Xcode 27), arm64, macOS 13.0 deployment:
+#   sh macos/cpp/tests/run_smoke.sh                    -> exit 0, 176/176, 47.7 s
+#   VJ_SMOKE_WITH_BEATLINK=1 sh macos/cpp/tests/run_smoke.sh
+#                                                      -> exit 0, 176/176, 49.6 s
+# (2nd run links macos/build/beatlink-macos/lib/libbeatlink_macos.a and
+#  compiles the production WaveformFinder provider; link worker not started.)
+# See macos/docs/audio-notes.md (§P = parity section) for full notes.
+#
+# ROOT = repository root (the directory containing src/, third_party/, macos/).
+# All paths are relative to ROOT.
+# ============================================================================
+
+# ---------------------------------------------------------------------------
+# 1. INCLUDE PATH (-I)
+# ---------------------------------------------------------------------------
+# Standalone (no beatlink):
+#   -I src
+#   -I third_party/pffft
+#   -I third_party/sqlite3_extract/sqlite-amalgamation-3490100   (for <sqlite3.h> only)
+#   -I macos/cpp
+#
+# App build / beatlink-enabled smoke (exactly what macos/build_macos.sh has):
+#   additionally
+#   -I third_party/beatlink-macos/include
+#   -I third_party/beatlink-macos/deps/asio/include
+#   -I third_party/beatlink-macos/deps/kaitai
+#   -I third_party/beatlink-macos/deps/fmt/include
+#   -I third_party/beatlink-macos/deps/utf8proc
+#   -I third_party/beatlink-macos/deps/miniz/src
+#   -I third_party/beatlink-macos/deps/stb
+#   -I third_party/beatlink-macos/deps/sqlite3
+#   -I macos/build/beatlink-macos/include      (optional; copy of the vendored headers)
+# (dr_libs is included by relative path from src/util/audio_file.cpp;
+#  src/util/wav.h / path_util.h / tags.h etc. are included relative to src/.)
+
+# ---------------------------------------------------------------------------
+# 2. COMPILE FLAGS
+# ---------------------------------------------------------------------------
+# Common (all .cpp):
+#   -std=c++17 -O2 -fPIC -mmacosx-version-min=13.0
+#   -Wall -Wextra -Wno-unused-parameter            (optional; engine_core is warning-clean;
+#                                                   audio_file.cpp has 4 pre-existing warnings)
+#   -Wno-deprecated-declarations                   (only needed with beatlink headers)
+# engine_capture.mm additionally:
+#   -fobjc-arc
+#
+# Beatlink / reference-waveform compile switch:
+#   engine_core.cpp auto-detects beatlink headers:
+#       __has_include(<beatlink/data/WaveformFinder.hpp>) && <VirtualCdj.hpp> &&
+#       <CdjStatus.hpp> && <MetadataFinder.hpp> && <TimeFinder.hpp>
+#     -> VJ_ENGINE_WITH_BEATLINK=1: compiles the production WaveformFinder /
+#        VirtualCdj / MetadataFinder / TimeFinder provider (same calls as
+#        Windows 5197ca2 VizController).
+#     Without those includes (standalone smoke) it compiles to 0: no beatlink
+#     symbols referenced; the reference-gain math is exercised via
+#     vj_engine_test_set_reference().
+#   Force it: -DVJ_ENGINE_WITH_BEATLINK=1 or =0.
+#   NOTE: with =1 (or auto-detected) engine_core.o references beatlink symbols
+#   -> the link step must include -lbeatlink_macos (lead build already does).
+#   If beatlink is not available, add -DVJ_ENGINE_WITH_BEATLINK=0 (or omit the
+#   beatlink include dirs) and the engine works without reference matching.
+#
+# Final app link (Swift or C++):  -mmacosx-version-min=13.0
+# App executable should also be built with the same deployment target.
+
+# ---------------------------------------------------------------------------
+# 3. SHARED C++ CORE — compile as-is (master 5197ca2 sources; only the 4
+#    src/util files carry the macOS POSIX guards described in audio-notes.md §8)
+# ---------------------------------------------------------------------------
+third_party/pffft/pffft.cpp        # vjfft::rfft / fft (vendored radix-2 FFT)
+src/fp/stft.cpp                    # computeSpectrogram
+src/fp/peaks.cpp                   # extractPeaks
+src/fp/hashing.cpp                 # generateHashes (sha1.h header-only)
+src/fp/fp_db.cpp                   # FpDb (SQLite songs/fingerprints/song_paths)
+src/fp/align.cpp                   # alignMatches
+src/audio/spectrum.cpp             # NEW SpectrumAnalyzer: analyze(outBins log 64, rawOut Mel, logRawOut log)
+src/audio/beat_tracker.cpp         # BeatTracker (pre-AGC Mel rawOut)
+src/engine/indexer.cpp             # Indexer::indexDirectory (parallel fingerprinting)
+src/engine/charge_engine.cpp       # ChargeBarEngine ("Music Battery") + createMatchEngine
+src/util/audio_file.cpp            # loadAudioFile: WAV (wav.h) + dr_flac/dr_mp3 impls
+src/util/tags.cpp                  # readAudioTags: ID3v2 / FLAC / MP4 / RIFF-ID3 + cover
+
+# Header-only / not separately compiled:
+#   src/audio/ring_buffer.h, src/audio/resampler.h, src/fp/pipeline.h,
+#   src/fp/fingerprint.h, src/fp/stft.h, src/fp/peaks.h, src/fp/hashing.h,
+#   src/engine/i_match_engine.h, src/viz/viz_events.h (VIZ_SPECTRUM_BINS only),
+#   src/util/{wav.h,path_util.h,audio_file.h,tags.h,sha1.h,version.h},
+#   third_party/dr_libs/{dr_flac.h,dr_mp3.h} (implementations compiled inside
+#   src/util/audio_file.cpp via DR_FLAC_IMPLEMENTATION / DR_MP3_IMPLEMENTATION),
+#   third_party/pffft/pffft.h
+# (src/viz/viz_controller.cpp is the Windows reference for the ported worker,
+#  NOT compiled on macOS — Qt-bound.)
+
+# ---------------------------------------------------------------------------
+# 4. MACOS ENGINE SOURCES (this deliverable; unchanged file list vs baseline)
+# ---------------------------------------------------------------------------
+macos/cpp/engine_core.cpp          # C API: index mgr, session worker (VizController
+                                   # 5197ca2 port: 4-phase/tail/AGC/ChargeBar/
+                                   # silence timeout + link fallback + reference
+                                   # waveform + display peak), PCM injection,
+                                   # JSON snapshots, read_level, logs
+macos/cpp/engine_capture.mm        # CoreAudio HAL enumeration, AVFoundation TCC,
+                                   # AVAudioEngine input tap + SPSC + pump thread
+                                   # (compile with -fobjc-arc)
+# Headers (no compile):
+#   macos/cpp/engine_mac.h          # PUBLIC pure-C API (27 functions) -> bridging header
+#   macos/cpp/engine_capture.h      # internal capture interface (C++)
+#   macos/cpp/VJVision-Bridging-Header.h  (lead-owned; includes engine_mac.h + link_mac.h)
+#
+# NEW in parity 5197ca2 (all in engine_mac.h / engine_core.cpp):
+#   int    vj_engine_set_link_fallback(engine, title, artist, album, cover_path, key);
+#   int    vj_engine_clear_link_fallback(engine, allow_audio_hold);
+#   int    vj_engine_set_link_paused(engine, paused);
+#   int    vj_engine_read_level(engine, float* out_bins, int bin_capacity, float* out_peak);
+#   int    vj_engine_test_set_reference(engine, active, low, mid, high, sig);
+#   Snapshot additions: samplePeak, key, trackSource, refActive, reference{active,low,mid,high,sig};
+#   Changed semantics: bins[48] = downsample of the 64 NEW log display bands (ref-gain
+#   applied when refActive); peak = Windows 5197ca2 display peak (not raw sample peak).
+#   Unchanged: 22 baseline functions, index/db/session/inject behavior, 48-bin count.
+
+# ---------------------------------------------------------------------------
+# 5. NOT COMPILED on macOS (Windows-only / Qt-only / not needed)
+# ---------------------------------------------------------------------------
+#   src/audio/wasapi_capture.cpp   (WASAPI, Windows only — replaced by engine_capture.mm)
+#   src/viz/viz_controller.cpp, src/viz/web_viz.cpp, src/viz/qt_viz.cpp, src/viz/ipc_pipe.cpp (Qt)
+#   src/ui/*, src/link/*, src/main.cpp                                       (Qt/Win32 app)
+# Do NOT add Qt, WebView2, or other src files to the audio engine.
+# Do NOT add beatlink sources here: the engine only includes beatlink headers and
+# links the prebuilt libbeatlink_macos.a (read-only consumer of its singletons).
+
+# ---------------------------------------------------------------------------
+# 6. SQLITE3 — IMPORTANT
+# ---------------------------------------------------------------------------
+# third_party/sqlite3_extract/sqlite-amalgamation-3490100/sqlite3.c is MISSING
+# from this checkout (only sqlite3.h, sqlite3ext.h, shell.c are present).
+#   * Standalone engine/smoke: link the SYSTEM libsqlite3:  -lsqlite3
+#     (measured: system SQLite 3.54.0).
+#   * Lead's macos/build_macos.sh: links libbeatlink_macos.a, which bundles
+#     SQLite 3.45+ (third_party/beatlink-macos/deps/sqlite3 is on the include
+#     path for <sqlite3.h>).  In THAT build do NOT also pass -lsqlite3 —
+#     exactly one SQLite must be linked.  (Checked: the new beatlink-macos
+#     archive built 2026-12-25 bundles it; the link smoke script follows the
+#     same rule when VJ_SMOKE_WITH_BEATLINK=1.)
+# FpDb only uses plain SQLite (WAL, PRAGMA, basic SQL, no extensions), so both
+# 3.45+ and 3.54 behave identically.
+# If sqlite3.c is vendored later: compile with -DSQLITE_THREADSAFE=1
+# -DSQLITE_OMIT_LOAD_EXTENSION and drop -lsqlite3.
+
+# ---------------------------------------------------------------------------
+# 7. LINK LIBRARIES / FRAMEWORKS (macOS)
+# ---------------------------------------------------------------------------
+# Standalone smoke / no-beatlink engine:
+#   -lsqlite3
+#   -framework AVFoundation      # AVAudioEngine input tap, AVCaptureDevice TCC
+#   -framework AudioToolbox      # AUAudioUnit / AudioUnitSetProperty
+#   -framework CoreAudio         # AudioObjectGetPropertyData device enumeration
+#   -framework Foundation        # NSNotificationCenter, NSException (ObjC runtime)
+#
+# App build / beatlink-enabled smoke (adds the reference-waveform provider):
+#   -L macos/build/beatlink-macos/lib -lbeatlink_macos     (bundles SQLite; NO -lsqlite3)
+#   -lpthread -framework IOKit -framework CoreFoundation -framework Security
+#   (+ the four frameworks above; the lead's app link already has beatlink +
+#    IOKit/CoreFoundation/etc. and does NOT pass -lsqlite3)
+#   CoreMedia / CoreVideo / AppKit / WebKit are for the Swift shell, not the engine.
+#
+# Static-library form for the app: archive the 12 shared objects + engine_core.o +
+# engine_capture.o into libvj_audio_core.a and link with the flags above, or
+# simply add the .cpp/.mm files to the app's clang++ invocation (what the lead's
+# build does).  The Swift bridging header just needs `#include "engine_mac.h"`
+# (already done in macos/cpp/VJVision-Bridging-Header.h).
+
+# ---------------------------------------------------------------------------
+# 8. SELF-TEST (no Swift, no CMake, no Homebrew)
+# ---------------------------------------------------------------------------
+#   sh macos/cpp/tests/run_smoke.sh
+#       Standalone: no beatlink; reference-waveform gain math driven by
+#       vj_engine_test_set_reference(); links -lsqlite3.
+#       -> exit 0, 176 passed / 0 failed, ~47.7 s; log macos/cpp/tests/smoke-last-run.log
+#
+#   VJ_SMOKE_WITH_BEATLINK=1 sh macos/cpp/tests/run_smoke.sh
+#       Beatlink-enabled: adds beatlink include dirs, -DVJ_ENGINE_WITH_BEATLINK=1,
+#       links macos/build/beatlink-macos/lib/libbeatlink_macos.a (build it with
+#       `bash macos/scripts/build_beatlink_macos.sh`; override the dir with
+#       VJ_BEATLINK_OUT=<dir>).  Compiles/links the production WaveformFinder
+#       provider and runs the whole suite with no link worker active (safe
+#       no-op path) -> exit 0, 176/176, ~49.6 s; log smoke-last-run-beatlink.log.
+#   sh macos/cpp/tests/run_smoke.sh --keep        keep temp WAV/DB dir
+#   sh macos/cpp/tests/run_smoke.sh --no-fixtures skip section 7 (lead fixtures)
+#   Extra test source (not part of the app): macos/cpp/tests/engine_smoke.cpp
+#   (sections: 1 WAV/tags, 2 devices, 3 async index/cancel/clear, 4 offline
+#    query, 5 SpectrumAnalyzer+BeatTracker, 6A capture-fail+inject, 6B inject-only
+#    recognition A->standby->B->reset, 6C ProDJ link fallback/pause/allowAudioHold,
+#    6D reference-waveform gain math, 6E fingerprint override + timeout->link,
+#    7 lead fixtures, 8 logs/destroy.)
+#
+# Manual one-liner equivalent of the standalone build (from ROOT):
+#   B=/tmp/vj_eng && mkdir -p $B
+#   for f in third_party/pffft/pffft.cpp src/fp/stft.cpp src/fp/peaks.cpp \
+#            src/fp/hashing.cpp src/fp/fp_db.cpp src/fp/align.cpp \
+#            src/audio/spectrum.cpp src/audio/beat_tracker.cpp \
+#            src/engine/indexer.cpp src/engine/charge_engine.cpp \
+#            src/util/audio_file.cpp src/util/tags.cpp macos/cpp/engine_core.cpp; do
+#     clang++ -std=c++17 -O2 -fPIC -mmacosx-version-min=13.0 \
+#       -Isrc -Ithird_party/pffft \
+#       -Ithird_party/sqlite3_extract/sqlite-amalgamation-3490100 -Imacos/cpp \
+#       -c "$f" -o "$B/$(basename "$f" .cpp).o" || exit 1
+#   done
+#   clang++ -std=c++17 -O2 -fPIC -fobjc-arc -mmacosx-version-min=13.0 \
+#     -Isrc -Imacos/cpp -c macos/cpp/engine_capture.mm -o $B/engine_capture.o
+#   clang++ -std=c++17 -O2 -fPIC -mmacosx-version-min=13.0 \
+#     -Isrc -Ithird_party/pffft \
+#     -Ithird_party/sqlite3_extract/sqlite-amalgamation-3490100 -Imacos/cpp \
+#     -c macos/cpp/tests/engine_smoke.cpp -o $B/engine_smoke.o
+#   clang++ -mmacosx-version-min=13.0 $B/*.o -lsqlite3 -framework AVFoundation \
+#     -framework AudioToolbox -framework CoreAudio -framework Foundation \
+#     -o $B/engine_smoke && $B/engine_smoke
+
+# ---------------------------------------------------------------------------
+# 9. VERSION / SOURCE HASHES (audio-core parity 5197ca2 handoff, 2026-12-25)
+# ---------------------------------------------------------------------------
+#   vj_engine_version() = "3.0.0-macos.audio-core.parity5197"
+#   engine_mac.h        sha256 dcc71e7e…  (public C API, 27 functions)
+#   engine_core.cpp     sha256 0f4ed46e…
+#   engine_capture.mm   sha256 8ed407dd…  (unchanged from baseline)
+#   engine_capture.h    sha256 d8c970a8…  (unchanged from baseline)
+#   engine_smoke.cpp    sha256 05ef22c8…
+#   run_smoke.sh        sha256 ba7661a9…
+# Last runs (both exit 0, 176 passed / 0 failed):
+#   standalone       47.7 s   -> macos/cpp/tests/smoke-last-run.log
+#   beatlink-enabled 49.6 s   -> macos/cpp/tests/smoke-last-run-beatlink.log
+# (both logs generated 2026-12-25 17:26-17:27 from the files above)

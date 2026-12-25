@@ -11,7 +11,9 @@
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
 #endif
+#ifdef _WIN32
 #include <windows.h>
+#endif
 
 namespace vj {
 
@@ -45,6 +47,7 @@ std::string latin1FieldToUtf8(const uint8_t* s, size_t len) {
     }
     if (!hasNonAscii) return std::string((const char*)s, len);
 
+#ifdef _WIN32
     // Try GBK (codepage 936).
     int wlen = MultiByteToWideChar(936, MB_ERR_INVALID_CHARS,
                                    (const char*)s, (int)len, nullptr, 0);
@@ -73,6 +76,7 @@ std::string latin1FieldToUtf8(const uint8_t* s, size_t len) {
                             &out[0], ulen, nullptr, nullptr);
         return out;
     }
+#endif // _WIN32 (GBK / Shift-JIS code-page probing is a Win32-only path)
     // Last resort: strict Latin1 → UTF-8 (U+0080..U+00FF).
     std::string out;
     out.reserve(len * 2);
@@ -294,7 +298,12 @@ bool parseRiffId3(std::ifstream& f, AudioTags& out) {
 
 AudioTags readAudioTags(const std::string& path) {
     AudioTags t;
+#ifdef _WIN32
     std::ifstream f(pathutil::utf8ToWide(path).c_str(), std::ios::binary);
+#else
+    // macOS/POSIX: std::ifstream takes the UTF-8 byte path directly.
+    std::ifstream f(path, std::ios::binary);
+#endif
     if (!f) return t;
 
     // Peek first 4 bytes to dispatch on container.
@@ -322,4 +331,3 @@ AudioTags readAudioTags(const std::string& path) {
 }
 
 } // namespace vj
-

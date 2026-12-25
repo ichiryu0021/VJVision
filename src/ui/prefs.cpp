@@ -9,6 +9,7 @@
 #include <QFileInfo>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QRegularExpression>
 #include <QStandardPaths>
 
 namespace vj {
@@ -178,8 +179,16 @@ Prefs Prefs::load() {
             p.bgColor = o.value("bgColor").toString();
             if (p.bgColor.isEmpty()) p.bgColor = "#000000";
             if (o.contains("language")) p.language = o.value("language").toString();
-            p.vizMode = (int)o.value("vizMode").toDouble(0);
-            p.logoSizeStandby = (float)o.value("logoSizeStandby").toDouble(p.logoSizeStandby);
+    p.vizMode = (int)o.value("vizMode").toDouble(0);
+    {
+        QString dn = o.value("djName").toString().toUpper();
+        dn.remove(QRegularExpression("[^A-Z0-9 ]"));
+        dn.replace(QRegularExpression("\\s+"), " ");
+        dn = dn.trimmed().left(20).trimmed();
+        p.djName = dn.isEmpty() ? QStringLiteral("VJVISION") : dn;
+    }
+    p.proLinkOn = o.value("proLinkOn").toBool(p.proLinkOn);
+    p.logoSizeStandby = (float)o.value("logoSizeStandby").toDouble(p.logoSizeStandby);
             p.logoSizePlaying = (float)o.value("logoSizePlaying").toDouble(p.logoSizePlaying);
             if (p.logoSizeStandby < 0.3f || p.logoSizeStandby > 1.5f) p.logoSizeStandby = 1.0f;
             if (p.logoSizePlaying < 0.05f || p.logoSizePlaying > 0.8f) p.logoSizePlaying = 0.30f;
@@ -208,6 +217,8 @@ void Prefs::save() const {
     o["bgColor"] = bgColor;
     o["language"] = language;
     o["vizMode"] = vizMode;
+    o["djName"] = djName;
+    o["proLinkOn"] = proLinkOn;
     o["logoSizeStandby"] = logoSizeStandby;
     o["logoSizePlaying"] = logoSizePlaying;
 

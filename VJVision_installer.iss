@@ -1,15 +1,15 @@
 ; =============================================================================
-; VJVision 2.2.2 — Windows Installer Script (Inno Setup 6)
+; VJVision 3.0.0 — Windows Installer Script (Inno Setup 6)
 ; Build: ISCC.exe VJVision_installer.iss
 ;   (typical path: "%LOCALAPPDATA%\Programs\Inno Setup 6\ISCC.exe" or
 ;    "C:\Program Files (x86)\Inno Setup 6\ISCC.exe")
 ; =============================================================================
 
 #define MyAppName       "VJVision"
-#define MyAppVersion    "2.2.2"
+#define MyAppVersion    "3.0.0"
 #define MyAppPublisher  "Ichiryu"
 #define MyAppExeName    "VJVision.exe"
-#define MyAppSourceDir  "deploy"
+#define MyAppSourceDir  "dist"
 
 [Setup]
 ; --- Basic ---
@@ -62,7 +62,7 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 Name: "startupicon"; Description: "Launch VJVision when Windows starts"; GroupDescription: "Additional shortcuts:"
 
 [Files]
-; --- Main exe + Qt runtime + FFmpeg (everything from deploy/) ---
+; --- Main exe + Qt runtime + FFmpeg (everything from dist/) ---
 ; NOTE: We put them directly in {app}, NOT {app}\VJVision\, because
 ; windeployqt generates a flat layout: exe, Qt6Core.dll, qml/, platforms/, etc.
 Source: "{#MyAppSourceDir}\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion

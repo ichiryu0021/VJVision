@@ -1,0 +1,42 @@
+<RCC>
+    <qresource prefix="/ui/web">
+        <file>index.html</file>
+        <file>styles.css</file>
+        <file>app.js</file>
+        <file>i18n.js</file>
+        <file>viz/index.html</file>
+        <file>viz/viz.css</file>
+        <file>viz/viz.js</file>
+    <file>viz/motion.css</file>
+    <file>viz/motion.js</file>
+    <file>viz/hero-lcd.css</file>
+    <file>viz/hero-lcd.js</file>
+        <file>viz/win_adapter.js</file>
+        <file>viz/vendor/tongli/lcd-digits.css</file>
+        <file>viz/vendor/tongli/lcd-digits.js</file>
+        <file>viz/vendor/tongli/lcd-segments.js</file>
+        <file>viz/vendor/tongli/LICENSE-FONT.txt</file>
+        <file>viz/vendor/tongli/README.md</file>
+        <file>viz/vendor/fonts/Rajdhani-Medium.ttf</file>
+        <file>viz/vendor/fonts/Rajdhani-SemiBold.ttf</file>
+        <file>viz/vendor/fonts/Rajdhani-Bold.ttf</file>
+        <file>viz/vendor/fonts/Rajdhani-OFL.txt</file>
+        <file>viz/vendor/fonts/ZCOOLKuHei.ttf</file>
+        <file>viz/vendor/fonts/ZCOOL-KuHei-LICENSE.txt</file>
+        <file>viz/vendor/fonts/ChakraPetch-Regular.ttf</file>
+        <file>viz/vendor/fonts/ChakraPetch-Medium.ttf</file>
+        <file>viz/vendor/fonts/ChakraPetch-SemiBold.ttf</file>
+        <file>viz/vendor/fonts/ChakraPetch-Bold.ttf</file>
+        <file>viz/vendor/fonts/GlowSansSC-Normal-Regular.otf</file>
+        <file>viz/vendor/fonts/GlowSansSC-Normal-Medium.otf</file>
+        <file>viz/vendor/fonts/GlowSansSC-Normal-Bold.otf</file>
+        <file>viz/vendor/fonts/OFL-ChakraPetch.txt</file>
+        <file>viz/vendor/fonts/OFL-GlowSans.txt</file>
+        <file>viz/vendor/fonts/README.md</file>
+        <file>vendor/tongli/lcd-digits.css</file>
+        <file>vendor/tongli/lcd-digits.js</file>
+        <file>vendor/tongli/lcd-segments.js</file>
+        <file>vendor/tongli/LICENSE-FONT.txt</file>
+        <file>vendor/tongli/README.md</file>
+    </qresource>
+</RCC>

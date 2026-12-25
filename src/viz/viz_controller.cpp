@@ -1,5 +1,5 @@
 #include "viz_controller.h"
-#include "qt_viz.h"
+#include "web_viz.h"
 #include "ipc_pipe.h"
 
 #include "../audio/wasapi_capture.h"
@@ -13,13 +13,24 @@
 #include "../util/tags.h"
 #include "../util/path_util.h"
 
+#ifdef DEFAULT_PITCH
+#undef DEFAULT_PITCH  // wingdi.h macro collides with SafetyCurtain's constant
+#endif
+#include <beatlink/CdjStatus.hpp>
+#include <beatlink/VirtualCdj.hpp>
+#include <beatlink/data/MetadataFinder.hpp>
+#include <beatlink/data/TimeFinder.hpp>
+#include <beatlink/data/WaveformFinder.hpp>
+
 #include <QCoreApplication>
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QString>
 
 #include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <cstdio>
 #include <filesystem>
 #include <vector>
@@ -103,6 +114,46 @@ float VizController::peak() const {
     return qtSink_ ? qtSink_->peak() : 0.f;
 }
 
+std::vector<float> VizController::binsSnapshot() const {
+    std::lock_guard<std::mutex> lock(binsMtx_);
+    return lastBins_;
+}
+
+void VizController::setLinkFallback(const QString& title, const QString& artist,
+                                    const QString& album, const QString& coverPath,
+                                    const QString& key) {
+    std::lock_guard<std::mutex> lock(linkMtx_);
+    linkAudioHold_.store(false);
+    linkPaused_.store(false);
+    const QString t = title.trimmed();
+    if (t.isEmpty()) {
+        linkFallback_ = LinkFallback{};
+        return;
+    }
+    linkFallback_.valid = true;
+    linkFallback_.title = t.toUtf8().toStdString();
+    linkFallback_.artist = artist.trimmed().toUtf8().toStdString();
+    linkFallback_.album = album.trimmed().toUtf8().toStdString();
+    linkFallback_.coverPath = coverPath.toUtf8().toStdString();
+    linkFallback_.key = key.toUtf8().toStdString();
+}
+
+void VizController::clearLinkFallback(bool allowAudioHold) {
+    linkAudioHold_.store(allowAudioHold);
+    linkPaused_.store(false);
+    std::lock_guard<std::mutex> lock(linkMtx_);
+    linkFallback_ = LinkFallback{};
+}
+
+void VizController::setLinkPaused(bool paused) {
+    linkPaused_.store(paused);
+}
+
+VizController::LinkFallback VizController::linkFallbackCopy() const {
+    std::lock_guard<std::mutex> lock(linkMtx_);
+    return linkFallback_;
+}
+
 void VizController::setMatchParams(const MatchParams& p) {
     std::lock_guard<std::mutex> lk(paramsMtx_);
     params_ = p;
@@ -144,6 +195,10 @@ void VizController::setLogoSizePlaying(float v) {
     if (qtSink_) qtSink_->setLogoSizePlaying(v);
 }
 
+void VizController::setDjName(const QString& name) {
+    if (qtSink_) qtSink_->setDjName(name);
+}
+
 bool VizController::start(const std::string& dbPath, const std::wstring& deviceId) {
     if (running_.load()) return false;
 
@@ -162,10 +217,13 @@ bool VizController::start(const std::string& dbPath, const std::wstring& deviceI
         emit logMessage(QStringLiteral("No DB selected — running in standby-only mode."));
     }
 
-    qtSink_ = std::make_shared<QtVizSink>();
+    QString vizDataDir;
+    if (!dbPath.empty()) vizDataDir = QFileInfo(QString::fromStdString(dbPath)).absolutePath();
+    if (vizDataDir.isEmpty()) vizDataDir = QDir(QCoreApplication::applicationDirPath()).filePath(QStringLiteral("data"));
+    qtSink_ = std::make_shared<WebVizSink>(vizDataDir);
     // Windowed — user drags to any monitor, then presses F to fullscreen there.
     if (!qtSink_->load(-1)) {
-        emit logMessage(QStringLiteral("ERROR: failed to load visualizer QML."));
+        emit logMessage(QStringLiteral("ERROR: failed to load WebView2 visualizer."));
         qtSink_.reset();
         return false;
     }
@@ -206,7 +264,7 @@ bool VizController::start(const std::string& dbPath, const std::wstring& deviceI
         }
     }
     // Escape on the fullscreen window → full teardown, panel stays.
-    QObject::connect(qtSink_.get(), &QtVizSink::closeRequested, this,
+    QObject::connect(qtSink_.get(), &WebVizSink::closeRequested, this,
         [this] { stop(); }, Qt::QueuedConnection);
     ipcSink_ = std::make_shared<IpcVizSink>();
     ipcSink_->start();
@@ -241,7 +299,7 @@ void VizController::stop() {
         ipcSink_.reset();
     }
     if (qtSink_) {
-        qtSink_.reset();   // destroys the QML window (GUI thread)
+        qtSink_.reset();   // destroys the WebView2 visualizer window (GUI thread)
     }
     multicast_.reset();
     emit sessionStopped();
@@ -273,6 +331,11 @@ void VizController::workerFunc(std::string dbPath, std::wstring deviceId) {
     auto engine = createMatchEngine(matchParams());
     std::vector<float> bins(VIZ_SPECTRUM_BINS, 0.f);
     std::vector<float> rawBins(VIZ_SPECTRUM_BINS, 0.f);
+    std::vector<float> logRawBins(VIZ_SPECTRUM_BINS, 0.f);
+    std::vector<float> refDisplayBins(VIZ_SPECTRUM_BINS, 0.f);
+    float refGain[3] = {1.f, 1.f, 1.f};
+    bool refWasActive = false;
+    QString lastRefLog;
 
     // Query window: long while a track is stable (robust against sparse
     // passages), shortened while a transition is detected (DJ EQ sweep /
@@ -310,7 +373,17 @@ void VizController::workerFunc(std::string dbPath, std::wstring deviceId) {
     // so the UI fades back to standby.
     const auto silenceTimeout = std::chrono::seconds(10);
     auto lastAudioTime = clock::now();
+    auto lastAudible = clock::now();   // last frame with real audio energy
     const float silencePeakThreshold = 1e-4f;
+    // Audio-energy hold for pause/scratch must not treat line-input noise as a
+    // performance: use a clearly audible floor (~-50 dBFS) for that decision.
+    const float audibleHoldPeak = 0.003f;
+
+    // ProDJ Link metadata fallback: shown only while no fingerprint track is
+    // locked. ConsoleBridge feeds the playing CDJ's title/artist/album/cover.
+    bool linkShowing = false;
+    std::string linkKeyShown;
+    std::string linkLoggedKey;
 
     // Cover extraction: tags are read once per song and cached to disk
     // next to the DB; QML loads the cached image directly.
@@ -367,6 +440,56 @@ void VizController::workerFunc(std::string dbPath, std::wstring deviceId) {
 
         engine->setParams(matchParams());
 
+        // --- ProDJ Link fallback track (no fingerprint lock) ---------------
+        {
+            const LinkFallback lf = linkFallbackCopy();
+            const bool linkValid = lf.valid && !lf.title.empty();
+            const bool softPaused = linkPaused_.load();
+            const bool linkActive = linkValid && !softPaused;
+            const bool fpLocked = engine->currentSongId() >= 0;
+            if (linkActive && !fpLocked) {
+                if (!linkShowing || lf.key != linkKeyShown) {
+                    TrackEvent lt;
+                    lt.valid = true;
+                    lt.title = lf.title;
+                    lt.artist = lf.artist;
+                    lt.album = lf.album;
+                    lt.coverPath = lf.coverPath;
+                    lt.confidence = 0.f;
+                    lt.tentative = false;
+                    sink->onTrack(lt);
+                    linkShowing = true;
+                    linkKeyShown = lf.key;
+                    setStatus(VizStatus::Listening);
+                    if (linkLoggedKey != lf.key) {
+                        linkLoggedKey = lf.key;
+                        log("ProDJ Link track: '" + lf.title + "' / " + lf.artist +
+                            (lf.coverPath.empty() ? " [no cover]" : " [cover]"));
+                    }
+                }
+            } else if (linkShowing && (!linkActive || fpLocked)) {
+                // Scratch / touch-jog: the CDJ reports paused while the audio is
+                // still live. Keep the last ProDJ track until sound has been gone
+                // for 1.4 s; position motion is held on the bridge side as well.
+                // A fingerprint lock still overrides the fallback immediately.
+                if (!fpLocked && (softPaused || linkAudioHold_.load()) &&
+                    now - lastAudible < std::chrono::milliseconds(1400)) {
+                    // keep linkShowing / linkKeyShown; status stays Listening
+                } else {
+                    linkShowing = false;
+                    linkKeyShown.clear();
+                    linkLoggedKey.clear();
+                    if (!fpLocked) {
+                        TrackEvent fadeOnly;
+                        fadeOnly.valid = false;
+                        sink->onTrack(fadeOnly);
+                        setStatus(VizStatus::Standby);
+                        log("ProDJ Link track cleared (paused, silent >1.4 s).");
+                    }
+                }
+            }
+        }
+
         // --- spectrum @ ~30 fps ---
         if (now >= nextSpectrum) {
             nextSpectrum = now + std::chrono::milliseconds(33);
@@ -375,22 +498,139 @@ void VizController::workerFunc(std::string dbPath, std::wstring deviceId) {
             lastBeatTick = now;
             if (cap.deviceLost()) {
                 std::fill(bins.begin(), bins.end(), 0.f);
+                std::fill(logRawBins.begin(), logRawBins.end(), 0.f);
+                { std::lock_guard<std::mutex> lock(binsMtx_); lastBins_.assign(VIZ_SPECTRUM_BINS, 0.f); }
                 beatTracker.reset();
                 sink->onSpectrum(bins.data(), VIZ_SPECTRUM_BINS, 0.f);
-                setStatus(VizStatus::Standby);
+                if (!linkShowing) setStatus(VizStatus::Standby);
             } else {
                 auto win = ring.readLatest(SpectrumAnalyzer::FFT_SIZE);
                 float peak = 0.f;
                 for (float s : win) { float a = s < 0.f ? -s : s; if (a > peak) peak = a; }
                 if (peak > silencePeakThreshold) {
-                    analyzer.analyze(win.data(), win.size(), bins.data(), rawBins.data());
+                    if (peak > audibleHoldPeak) lastAudible = now;
+                    analyzer.analyze(win.data(), win.size(), bins.data(), rawBins.data(), logRawBins.data());
                     beatTracker.process(rawBins.data(), VIZ_SPECTRUM_BINS, beatDt, false);
-                    sink->onSpectrum(bins.data(), VIZ_SPECTRUM_BINS, peak,
+                    // ---- ProDJ Link reference-waveform matching ----
+                    // The CDJ's 3-band waveform preview is a track-relative
+                    // envelope. Match the live recording to the preview at the
+                    // current play position and apply a per-band (low/mid/high)
+                    // display gain. This compensates low sound-card output
+                    // volume and EQ changes during a mix without touching
+                    // recognition or claiming an absolute dBFS value. Playing
+                    // decks are summed so two-track mixes stay matched.
+                    float ref[3] = {0.f, 0.f, 0.f};
+                    int activeRefs = 0;
+                    QString refSig;
+                    try {
+                        auto& vc = beatlink::VirtualCdj::getInstance();
+                        auto& mf = beatlink::data::MetadataFinder::getInstance();
+                        auto& tf = beatlink::data::TimeFinder::getInstance();
+                        auto& wf = beatlink::data::WaveformFinder::getInstance();
+                        for (int n = 1; n <= 6; ++n) {
+                            auto st = std::dynamic_pointer_cast<beatlink::CdjStatus>(vc.getLatestStatusFor(n));
+                            if (!st || !st->isPlaying()) continue;
+                            auto wp = wf.getLatestPreviewFor(n);
+                            auto md = mf.getLatestMetadataFor(n);
+                            if (!wp || !md ||
+                                wp->getStyle() != beatlink::data::WaveformStyle::THREE_BAND) continue;
+                            const int dur = md->getDuration();
+                            const int segs = wp->getSegmentCount();
+                            if (dur <= 0 || segs <= 0) continue;
+                            const int64_t ms = tf.getTimeFor(n);
+                            if (ms < 0) continue;
+                            const int idx = std::clamp(
+                                static_cast<int>((double)ms * segs / (dur * 1000.0)), 0, segs - 1);
+                            const float low = static_cast<float>(
+                                wp->segmentHeight(idx, beatlink::data::ThreeBandLayer::LOW));
+                            const float midCum = static_cast<float>(
+                                wp->segmentHeight(idx, beatlink::data::ThreeBandLayer::MID));
+                            const float highCum = static_cast<float>(
+                                wp->segmentHeight(idx, beatlink::data::ThreeBandLayer::HIGH));
+                            const float maxH = static_cast<float>(std::max(1, wp->getMaxHeight()));
+                            ref[0] += std::max(0.f, low) / maxH;
+                            ref[1] += std::max(0.f, midCum - low) / maxH;
+                            ref[2] += std::max(0.f, highCum - midCum) / maxH;
+                            activeRefs++;
+                            refSig += QStringLiteral("P%1#%2 ").arg(n).arg(md->getTrackReference().getRekordboxId());
+                        }
+                    } catch (...) {}
+                    if (activeRefs > 0 && peak > silencePeakThreshold) {
+                        float energy[3] = {0.f, 0.f, 0.f};
+                        int counts[3] = {0, 0, 0};
+        for (int i = 0; i < VIZ_SPECTRUM_BINS; ++i) {
+            // log-band low/mid/high split for reference-waveform display
+            // matching (≈30–200 Hz / 200 Hz–2 kHz / 2–16 kHz)
+            const int b = i <= 18 ? 0 : (i <= 42 ? 1 : 2);
+            energy[b] += logRawBins[i] * logRawBins[i];
+            counts[b]++;
+        }
+                        float targetGain[3];
+                        for (int b = 0; b < 3; ++b) {
+                            const float rms = std::sqrt(energy[b] / std::max(1, counts[b]));
+                            const float target = std::clamp(
+                                0.10f + 1.55f * std::clamp(ref[b], 0.f, 1.f), 0.08f, 0.95f);
+                            targetGain[b] = std::clamp(target / std::max(rms, 0.002f), 0.35f, 64.0f);
+                        }
+                        if (!refWasActive) {
+                            for (int b = 0; b < 3; ++b) refGain[b] = targetGain[b];
+                        } else {
+                            for (int b = 0; b < 3; ++b) {
+                                const float a = targetGain[b] > refGain[b] ? 0.16f : 0.07f;
+                                refGain[b] += (targetGain[b] - refGain[b]) * a;
+                            }
+                        }
+                        refWasActive = true;
+        // Apply reference gain without clipping individual bands, then scale
+        // the whole frame so its loudest band lands at 0.90. Clamping before
+        // that made several low bands pin at 1.0 → identical flat-topped bars
+        // even after the log-height curve; one frame-wide factor preserves the
+        // low/mid/high balance and the top's relative differences.
+        float refMax = 0.f;
+        for (int i = 0; i < VIZ_SPECTRUM_BINS; ++i) {
+            const int b = i <= 18 ? 0 : (i <= 42 ? 1 : 2);
+            refDisplayBins[i] = logRawBins[i] * refGain[b];
+            refMax = std::max(refMax, refDisplayBins[i]);
+        }
+        const float refHead = refMax > 0.90f ? 0.90f / refMax : 1.f;
+        for (int i = 0; i < VIZ_SPECTRUM_BINS; ++i)
+            refDisplayBins[i] = std::clamp(refDisplayBins[i] * refHead, 0.f, 1.f);
+                        if (refSig != lastRefLog) {
+                            lastRefLog = refSig;
+                            log(QStringLiteral("reference waveform matched: %1(gain L%2 M%3 H%4)")
+                                    .arg(refSig.trimmed())
+                                    .arg(refGain[0], 0, 'f', 2)
+                                    .arg(refGain[1], 0, 'f', 2)
+                                    .arg(refGain[2], 0, 'f', 2)
+                                    .toStdString());
+                        }
+                    } else {
+                        refWasActive = false;
+                        lastRefLog.clear();
+                    }
+                    // Console's 01 / AUDIO LINK meter and the visualizer HUD share
+                    // this value. Raw linear sample peak can be <0.5% on quiet
+                    // line inputs even though the AGC spectrum is full-height;
+                    // mirror the bars' liveness so the console shows a waveform
+                    // whenever the visualizer does.
+                    float bandMax = 0.f;
+                    for (float b : bins) bandMax = std::max(bandMax, b);
+                    const float db = 20.f * std::log10(std::max(peak, 1e-7f));
+                    const float dbLevel = std::clamp((db + 56.f) / 56.f, 0.f, 1.f);
+                    const float displayPeak =
+                        std::clamp(std::max(dbLevel, 0.08f + 0.92f * bandMax), 0.f, 1.f);
+                    const float* outBins = refWasActive ? refDisplayBins.data() : bins.data();
+                    { std::lock_guard<std::mutex> lock(binsMtx_); lastBins_.assign(outBins, outBins + VIZ_SPECTRUM_BINS); }
+                    sink->onSpectrum(outBins, VIZ_SPECTRUM_BINS, displayPeak,
                                      beatTracker.beat());
                     if (engine->currentSongId() < 0) setStatus(VizStatus::Listening);
                 } else {
+                    refWasActive = false;
+                    lastRefLog.clear();
                     std::fill(bins.begin(), bins.end(), 0.f);
                     std::fill(rawBins.begin(), rawBins.end(), 0.f);
+                    std::fill(logRawBins.begin(), logRawBins.end(), 0.f);
+                    { std::lock_guard<std::mutex> lock(binsMtx_); lastBins_.assign(VIZ_SPECTRUM_BINS, 0.f); }
                     beatTracker.process(rawBins.data(), VIZ_SPECTRUM_BINS, beatDt, true);
                     sink->onSpectrum(bins.data(), VIZ_SPECTRUM_BINS, 0.f,
                                      beatTracker.beat());
@@ -439,11 +679,13 @@ void VizController::workerFunc(std::string dbPath, std::wstring deviceId) {
                 // Behavior animation; track data is still bound under
                 // opacity=0.0 during the fade, then next song detection
                 // overwrites it.
-                TrackEvent fadeOnly;
-                fadeOnly.valid = false;
-                sink->onTrack(fadeOnly);   // → hasTrack=false in QML → fade starts
-                setStatus(VizStatus::Standby);
-                fprintf(stderr, "[viz] Silence timeout → standby (engine reset, title preserved during fade).\n");
+                if (!linkShowing) {
+                    TrackEvent fadeOnly;
+                    fadeOnly.valid = false;
+                    sink->onTrack(fadeOnly);   // → hasTrack=false in QML → fade starts
+                    setStatus(VizStatus::Standby);
+                    fprintf(stderr, "[viz] Silence timeout → standby (engine reset, title preserved during fade).\n");
+                }
             }
             continue;
         }

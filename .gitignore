@@ -75,3 +75,21 @@ installer_output/
 
 # --- Genre model files (18MB, downloaded locally; shipped via installer) ---
 /models/
+
+# --- 3.0 layout: local archives & runnable distribution (not tracked) ---
+/dist/
+/legacy/
+
+# --- Vendored static libraries required for offline 3.0 builds ---
+!third_party/webview2/x64/WebView2LoaderStatic.lib
+!third_party/beatlink/lib/*.lib
+!third_party/beatlink/include/beatlink/data/
+!third_party/beatlink/include/beatlink/data/**
+!third_party/beatlink/src/data/
+!third_party/beatlink/src/data/**
+!third_party/beatlink/deps/miniz/build/
+!third_party/beatlink/deps/miniz/build/**
+
+# --- macOS port: local build artifacts / generated test fixtures ---
+/macos/build/
+/macos/tests/fixtures/

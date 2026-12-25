@@ -1,0 +1,59 @@
+/* ==========================================================================
+   hero-lcd — 57-segment standby / ON AIR / DJ-name word
+   One persistent LCD word sits above both state layers, so it can roll with
+   the random character wheel and FLIP between the big standby slot and the
+   small slot above the rotating disc without swapping DOM nodes.
+   ========================================================================== */
+.hero-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 70;
+  pointer-events: none;
+  overflow: hidden;
+}
+.hero-lcd {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 50% 50%;
+  will-change: transform, left, top, width, height;
+  --lcd-lit: #ece7da;
+  --lcd-ghost-color: #ece7da;
+  --lcd-ghost-alpha: 0;
+  --lcd-glow: transparent;
+  filter: drop-shadow(0 14px 36px rgba(0, 0, 0, 0.42));
+}
+/* No fill transition: during the random wheel every frame replaces glyphs,
+   and a fading fill would leave lit-segment afterimages / ghost trails. */
+.hero-lcd.is-onair {
+  --lcd-lit: #ff5b2a;
+  --lcd-ghost-color: #ff5b2a;
+  --lcd-ghost-alpha: 0;
+  --lcd-glow: rgba(255, 91, 42, 0.46);
+  filter: drop-shadow(0 0 14px rgba(255, 91, 42, 0.22));
+}
+/* Exit only: the lit segments morph red -> paper white while the DJ name FLIPs
+   back to the standby word slot. Never enabled during the random wheel. */
+.hero-lcd.is-color-fade .lcd-cell use {
+  transition: fill 0.76s cubic-bezier(0.4, 0, 0.2, 1), fill-opacity 0.76s cubic-bezier(0.4, 0, 0.2, 1);
+}
+/* The layout placeholder keeps its exact old box for measuring; the LCD
+   overlay draws the visible word on top of it. */
+body.hero-ready .win-standby .ws-word {
+  visibility: hidden;
+}
+/* Enter hold: the big ON AIR roll happens on the intact standby screen; the
+   music UI is revealed only when the roll finishes, then ON AIR FLIPs to the
+   disc slot while playEnter() replays underneath. */
+.app.hero-entering .win-standby {
+  opacity: 1 !important;
+  visibility: visible !important;
+  transition: none !important;
+  /* is-track normally slides/shakes the standby layer (-32px, scale .992);
+     hold its exact standby geometry while the ON AIR wheel rolls. */
+  transform: none !important;
+}
+.app.hero-entering .playing {
+  opacity: 0 !important;
+  visibility: hidden !important;
+}

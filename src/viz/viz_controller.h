@@ -17,10 +17,11 @@
 #include <mutex>
 #include <string>
 #include <thread>
+#include <vector>
 
 namespace vj {
 
-class QtVizSink;
+class WebVizSink;
 class IpcVizSink;
 
 class VizController : public QObject {
@@ -45,6 +46,16 @@ public:
     // Latest capture peak 0..1 (written on the GUI thread by the sink's
     // queued slot, so reading it from GUI timers is safe).
     float peak() const;
+    // Latest 64 visualizer bins (low → high), for the console AUDIO LINK meter.
+    std::vector<float> binsSnapshot() const;
+
+    // ProDJ Link fallback track metadata (title/artist/album/coverPath).
+    // Shows only while no fingerprint track is locked; set from ConsoleBridge.
+    void setLinkFallback(const QString& title, const QString& artist,
+                         const QString& album, const QString& coverPath,
+                         const QString& key);
+void clearLinkFallback(bool allowAudioHold = false);
+void setLinkPaused(bool paused);   // soft pause: keep metadata, hold on audio energy
 
     // Live recognition thresholds.
     void setMatchParams(const MatchParams& p);
@@ -61,6 +72,7 @@ public:
     void setPerformanceMode(int v);
     void setLogoSizeStandby(float v);
     void setLogoSizePlaying(float v);
+    void setDjName(const QString& name);
 
 signals:
     // Emitted from the worker thread; arrives queued on the GUI thread.
@@ -78,12 +90,28 @@ private:
     std::atomic<bool> running_{false};
     std::thread worker_;
 
-    std::shared_ptr<QtVizSink> qtSink_;
+    std::shared_ptr<WebVizSink> qtSink_;
     std::shared_ptr<IpcVizSink> ipcSink_;
     std::shared_ptr<MulticastSink> multicast_;
 
     mutable std::mutex paramsMtx_;
     MatchParams params_;
+    mutable std::mutex binsMtx_;
+    std::vector<float> lastBins_;
+
+    struct LinkFallback {
+        bool valid = false;
+        std::string title;
+        std::string artist;
+        std::string album;
+        std::string coverPath;
+        std::string key;
+    };
+LinkFallback linkFallbackCopy() const;
+mutable std::mutex linkMtx_;
+LinkFallback linkFallback_;
+std::atomic<bool> linkAudioHold_{false}; // pause/scratch clear may hold while audible
+std::atomic<bool> linkPaused_{false};    // CDJ paused: audio-energy hold decides
 };
 
 } // namespace vj

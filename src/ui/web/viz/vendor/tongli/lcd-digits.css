@@ -1,0 +1,82 @@
+/* ==========================================================================
+   57 段数码管 · 矢量呈现方案（不含动画）
+   --------------------------------------------------------------------------
+   一个数字格 = 57 条段路径（数据在 lcd-segments.js）。
+   没点亮的段按底纹色画 ＝「没显示部分的框架」；点亮的段按亮色画。
+   段间留缝是几何自带的，所以格纹不用再叠一层底纹。
+   颜色全部走变量，SVG 里不带 fill —— 换主题只改这几个变量。
+
+   用法：
+     <div class="lcd-slot"></div>
+     LCDDigits.mount(document.querySelector('.lcd-slot'), '4653');
+   ========================================================================== */
+
+.lcd {
+  position: relative;
+  display: inline-flex;
+  align-items: flex-end;
+  font-size: var(--lcd-size, 120px);
+}
+
+.lcd-cells {
+  display: flex;
+  align-items: flex-end;
+  filter: drop-shadow(0 0 5px var(--lcd-glow, transparent));
+}
+
+/* 单格尺寸来自描摹比例（viewBox 2070 × 3227）：宽 .296em、高 .4615em，
+   格间距 .0455em，合起来步进 .3415em（与原字体 advance 一致）。 */
+.lcd-cell {
+  display: block;
+  width: calc(var(--lcd-size, 120px) * .296);
+  height: calc(var(--lcd-size, 120px) * .4615);
+  margin-right: calc(var(--lcd-size, 120px) * .0455);
+  overflow: visible;
+}
+
+.lcd-cell:last-child { margin-right: 0; }
+
+.lcd-cell use {
+  fill: var(--lcd-ghost-color, #ece9dd);
+  fill-opacity: var(--lcd-ghost-alpha, .1);
+}
+
+.lcd-cell use.on {
+  fill: var(--lcd-lit, #f2d35f);
+  fill-opacity: 1;
+}
+
+/* 段定义只插一次（隐藏 SVG），后面全用 <use> 引用 */
+.lcd-seg-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+/* 文本容器：给读屏和外部程序读值用，视觉上藏起来 */
+.lcd .lcd-lit {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* 非纯数字（—、待录入…）退回普通等宽字体 */
+.lcd-plain { display: block; font-size: inherit; }
+
+.lcd-plain .lcd-lit {
+  position: static;
+  width: auto;
+  height: auto;
+  clip-path: none;
+  opacity: 1;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: inherit;
+  line-height: inherit;
+  letter-spacing: inherit;
+}

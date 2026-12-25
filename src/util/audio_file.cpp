@@ -4,6 +4,7 @@
 #include "../fp/fingerprint.h"
 
 #include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <stdexcept>
 #include <string>
@@ -95,8 +96,9 @@ static long skipId3v2(FILE* f) {
 }
 
 LoadedAudio loadFlac(const std::string& path) {
-    FILE* f = nullptr;
-    if (_wfopen_s(&f, pathutil::utf8ToWide(path).c_str(), L"rb") != 0 || !f)
+    // Windows: _wfopen_s on the wide path; macOS/POSIX: fopen on UTF-8.
+    FILE* f = pathutil::fopenUtf8(path, "rb");
+    if (!f)
         throw std::runtime_error("dr_flac: cannot open " + path);
 
     // Some FLAC files carry an ID3v2 metadata tag before the "fLaC" signature.
@@ -137,8 +139,13 @@ LoadedAudio loadFlac(const std::string& path) {
 
 LoadedAudio loadMp3(const std::string& path) {
     drmp3 mp3;
-    // Wide-path variant avoids ANSI fopen mangling non-ASCII paths.
+    // Windows: wide-path variant avoids ANSI fopen mangling non-ASCII paths.
+    // macOS/POSIX: plain fopen path (UTF-8 byte string) is already correct.
+#ifdef _WIN32
     if (!drmp3_init_file_w(&mp3, pathutil::utf8ToWide(path).c_str(), nullptr))
+#else
+    if (!drmp3_init_file(&mp3, path.c_str(), nullptr))
+#endif
         throw std::runtime_error("dr_mp3: failed to open " + path);
     std::vector<int16_t> pcm;
     const size_t kChunk = 4096;

@@ -1,0 +1,447 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>VJVision · Archive Visual</title>
+  <link rel="stylesheet" href="vendor/tongli/lcd-digits.css">
+  <link rel="stylesheet" href="hero-lcd.css">
+<link rel="stylesheet" href="viz.css">
+<link rel="stylesheet" href="motion.css">
+</head>
+<body class="is-booting is-windowed" data-state="standby" data-mode="0">
+<div id="app" class="app" data-state="standby" data-mode="0" data-demo="0">
+
+  <!-- ══════════ background stack ══════════ -->
+  <div class="bg-base" id="bgBase" aria-hidden="true"></div>
+    <canvas id="ambientCanvas" class="layer ambient" width="960" height="540" aria-hidden="true"></canvas>
+  <div class="bg-media" id="bgMedia" aria-hidden="true">
+    <img id="bgImg" alt="" draggable="false" hidden>
+    <video id="bgVideo" muted loop playsinline webkit-playsinline preload="auto" hidden></video>
+  </div>
+  <div class="bg-dim" id="bgDim" aria-hidden="true"></div>
+  <div class="bg-vignette" aria-hidden="true"></div>
+  <div class="bg-grid" aria-hidden="true"></div>
+  <canvas id="fxCanvas" class="layer fx" aria-hidden="true"></canvas>
+  <div class="stage-glow" id="stageGlow" aria-hidden="true"></div>
+
+  <!-- ══════════ top rail ══════════ -->
+  <header class="topbar" id="topbar">
+    <div class="brand">
+      <span class="brand-chip" aria-hidden="true">VJ</span>
+      <span class="brand-word">VJVISION</span>
+      <span class="brand-slash">//</span>
+      <span class="brand-sub">ARCHIVE VISUAL</span>
+      <span class="brand-file">FILE 03</span>
+    </div>
+    <div class="topbar-mid" id="topMeta">
+      <span class="rail"></span>
+      <span class="mono">FILE NO. <b id="fileNo">VJ-03-000000</b></span>
+      <i class="dot"></i>
+      <span class="mono">LOCAL NODE</span>
+      <i class="dot"></i>
+      <span class="mono">48 CH TELEMETRY</span>
+      <span class="rail"></span>
+    </div>
+    <div class="topbar-right">
+      <span class="status-pill" id="statusPill">
+        <i class="led" id="statusLed"></i>
+        <span id="statusText">STANDBY</span>
+      </span>
+      <span class="tb-sep"></span>
+      <span class="clock mono" id="clock">00:00:00</span>
+      <div class="win-actions" id="winActions">
+        <button class="wb" id="btnMin" type="button" title="最小化 / Minimize" aria-label="最小化">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="square"/></svg>
+        </button>
+        <button class="wb" id="btnFull" type="button" title="全屏 / Fullscreen (F)" aria-label="全屏">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="square"/></svg>
+        </button>
+        <button class="wb wb-close" id="btnClose" type="button" title="关闭 / Close (Esc)" aria-label="关闭">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="square"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ══════════ main stage ══════════ -->
+  <main class="stage" id="stage">
+    <div class="stage-frame" aria-hidden="true">
+      <i class="crn crn-tl"></i><i class="crn crn-tr"></i><i class="crn crn-bl"></i><i class="crn crn-br"></i>
+    </div>
+    <span class="edge-note edge-left" aria-hidden="true">VJVISION · ARCHIVE VISUAL · LOCAL ONLY · 48 CH · NO NETWORK ·</span>
+    <span class="edge-note edge-right" aria-hidden="true">FILE 03 / SIDE A · SPECTRUM MONITOR · LOCAL NODE · 03 ·</span>
+
+    <!-- ───────── STANDBY layer ───────── -->
+    <section class="standby" id="standby" aria-label="待机视觉">
+      <div class="sb-head">
+        <div class="sb-head-left">
+          <span class="tag tag-orange">[ STANDBY ]</span>
+          <span class="sb-cn">待命中</span>
+          <span class="sb-en mono">AWAITING AUDIO SIGNAL</span>
+        </div>
+        <div class="sb-head-right mono">
+          <span>FORM 03-A</span><i class="dot"></i><span>ARCHIVE VISUAL OUTPUT</span>
+        </div>
+      </div>
+
+      <div class="sb-flank sb-flank-left">
+        <span class="micro">FIG. 00</span>
+        <span class="rule-v"></span>
+        <span class="micro">ARCHIVE SEAL</span>
+        <span class="rule-v"></span>
+        <span class="micro">VJ-03</span>
+      </div>
+      <div class="sb-flank sb-flank-right">
+        <span class="micro">ROT 0.008 HZ</span>
+        <span class="rule-v"></span>
+        <span class="micro">48 CH · ARMED</span>
+        <span class="rule-v"></span>
+        <span class="micro">LOCAL NODE</span>
+      </div>
+
+      <div class="sb-copy">
+        <p class="sb-line-cn">等待音频输入 — 频谱监测已就绪</p>
+        <p class="sb-line-en mono">SPECTRUM MONITOR ARMED · 48 CHANNELS · LISTENING FOR SIGNAL</p>
+      </div>
+
+      <div class="sb-carrier" id="carrierWrap">
+        <div class="carrier-head">
+          <span class="mono"><i class="carrier-dot" id="carrierDot"></i> SIGNAL CARRIER</span>
+          <span class="mono">48 CH / IDLE</span>
+        </div>
+        <canvas id="carrierCanvas" class="carrier-canvas" aria-hidden="true"></canvas>
+        <div class="carrier-foot mono">
+          <span>0</span><span>BAND / 48</span><span>16K</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ───────── PLAYING layer ───────── -->
+    <section class="playing" id="playing" aria-label="正在播放">
+      <!-- cover / artwork column -->
+      <div class="cover-col">
+        <div class="cover-plate" id="coverPlate">
+          <div class="plate-head">
+            <span class="micro"><b>FIG. 01</b> — ARTWORK</span>
+            <span class="micro">COVER PLATE / ROT 0.056 HZ</span>
+          </div>
+
+          <div class="cover-stage" id="coverStage">
+            <span class="ghost-no" aria-hidden="true">03</span>
+            <svg class="orbit orbit-outer" viewBox="0 0 400 400" aria-hidden="true">
+              <circle cx="200" cy="200" r="193" fill="none" stroke="rgba(236,230,216,.16)" stroke-width="1"/>
+              <circle cx="200" cy="200" r="181" fill="none" stroke="rgba(236,230,216,.34)" stroke-width="6" stroke-dasharray="1 8.85"/>
+              <path d="M 200 7 A 193 193 0 0 1 330 57" fill="none" stroke="#ff5b2a" stroke-width="2.2" stroke-linecap="round"/>
+              <path d="M 200 393 A 193 193 0 0 1 70 343" fill="none" stroke="rgba(124,224,211,.7)" stroke-width="2.2" stroke-linecap="round"/>
+            </svg>
+            <svg class="orbit orbit-inner" viewBox="0 0 400 400" aria-hidden="true">
+              <circle cx="200" cy="200" r="168" fill="none" stroke="rgba(255,91,42,.5)" stroke-width="1" stroke-dasharray="1.5 7" />
+              <circle cx="200" cy="200" r="162" fill="none" stroke="rgba(236,230,216,.12)" stroke-width="1"/>
+              <rect x="196.5" y="27" width="7" height="7" fill="#ff5b2a"/>
+              <rect x="196.5" y="366" width="7" height="7" fill="rgba(236,230,216,.55)"/>
+              <rect x="27" y="196.5" width="7" height="7" fill="rgba(236,230,216,.55)"/>
+              <rect x="366" y="196.5" width="7" height="7" fill="#ff5b2a"/>
+              <circle cx="200" cy="32" r="2.5" fill="#7ce0d3"/>
+            </svg>
+
+            <div class="cover-disc" id="coverDisc">
+              <div class="cover-spin" id="coverSpin">
+                <img id="coverImg" alt="封面 / Artwork" draggable="false">
+              </div>
+              <div class="cover-sheen" aria-hidden="true"></div>
+              <div class="cover-ring" aria-hidden="true"></div>
+              <span class="cover-hole" aria-hidden="true"></span>
+            </div>
+
+            <span class="axis-label ax-n mono">000°</span>
+            <span class="axis-label ax-e mono">090°</span>
+            <span class="axis-label ax-s mono">180°</span>
+            <span class="axis-label ax-w mono">270°</span>
+            <span class="cover-tick tick-a" aria-hidden="true"></span>
+            <span class="cover-tick tick-b" aria-hidden="true"></span>
+          </div>
+
+          <div class="plate-foot">
+            <div class="plate-serial">
+              <div class="lcd-host lcd-index" id="lcdIndex" aria-hidden="true"></div>
+              <div class="serial-text">
+                <b>VJ-03 / SIDE A</b>
+                <span class="mono">ARCHIVE ARTWORK PLATE</span>
+              </div>
+            </div>
+            <div class="plate-right">
+              <span class="micro" id="coverSource">ART: PROCEDURAL PLACEHOLDER</span>
+              <div class="barcode" id="coverBarcode" aria-hidden="true"></div>
+              <span class="micro mono" id="coverSerial">SN 0000-0000-03</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- info + spectrum column -->
+      <div class="info-col">
+        <div class="now-row">
+          <div class="now-left">
+            <span class="tag tag-orange" id="nowTag"><i class="tag-dot" id="tagDot"></i> NOW PLAYING</span>
+            <span class="now-state mono" id="nowState">SIGNAL LOCKED</span>
+          </div>
+          <div class="now-right mono">
+            <span>TRACK <b id="trackIndex">03</b> / SIDE A</span>
+            <i class="dot"></i>
+            <span id="nowMeta">48 CH</span>
+          </div>
+        </div>
+
+        <div class="title-block">
+          <h1 class="title" id="title">—</h1>
+          <div class="artist-row">
+            <span class="artist-mark" aria-hidden="true"></span>
+            <span class="artist" id="artist">未知艺术家</span>
+            <span class="artist-sep" id="artistSep" aria-hidden="true"></span>
+            <span class="album" id="album"></span>
+          </div>
+        </div>
+
+        <div class="meta-strip" aria-label="遥测读数">
+          <div class="meta-cell meta-peak">
+            <span class="meta-k mono">PEAK</span>
+            <span class="meta-v meta-lcd"><span class="lcd-host lcd-peak" id="lcdPeak"></span><span class="pct mono">%</span></span>
+          </div>
+          <div class="meta-cell">
+            <span class="meta-k mono">CONF</span>
+            <span class="meta-v mono" id="confValue">—</span>
+          </div>
+          <div class="meta-cell">
+            <span class="meta-k mono">MODE</span>
+            <span class="meta-v mono" id="modeValue"><b>01</b> MIRRORED</span>
+          </div>
+          <div class="meta-cell">
+            <span class="meta-k mono">FX</span>
+            <span class="meta-v mono" id="fxValue">OFF</span>
+          </div>
+          <div class="meta-cell">
+            <span class="meta-k mono">RENDER</span>
+            <span class="meta-v mono" id="renderValue">AUTO</span>
+          </div>
+          <div class="meta-cell meta-beat">
+            <span class="meta-k mono">BEAT</span>
+            <span class="meta-v beat-read">
+              <span class="beat-bar"><i id="beatFill"></i></span>
+              <span class="mono beat-num" id="beatNum">0.00</span>
+            </span>
+          </div>
+        </div>
+
+        <div class="spectrum-panel" id="spectrumPanel">
+          <div class="sp-head">
+            <div class="sp-head-left">
+              <span class="sp-index mono">[ SPECTRUM ]</span>
+              <span class="sp-mode-name" id="modeName">MIRRORED BARS</span>
+            </div>
+            <div class="sp-head-right mono">
+              <span class="sp-onsets"><i class="onset-dot" id="onsetDot"></i> ONSET</span>
+            </div>
+          </div>
+
+          <div class="spectrum-wrap" id="spectrumWrap">
+            <canvas id="spectrumCanvas" aria-hidden="true"></canvas>
+            <div class="sp-corner sp-corner-tl" aria-hidden="true"></div>
+            <div class="sp-corner sp-corner-br" aria-hidden="true"></div>
+            <div class="sp-readout sp-readout-left mono" aria-hidden="true">
+              <span id="roLeftA">MIRROR / RANGE</span>
+              <b id="roLeftB">0.0 → 1.0</b>
+            </div>
+            <div class="sp-readout sp-readout-right mono" aria-hidden="true">
+              <span id="roRightA">PEAK HOLD</span>
+              <b id="roRightB">0.00</b>
+            </div>
+          </div>
+
+          <div class="axis-row axis-mode0" aria-hidden="true">
+            <span class="axis-freq" style="left:2.4%">30</span><span class="axis-freq" style="left:12.9%">60</span><span class="axis-freq" style="left:23.4%">120</span><span class="axis-freq" style="left:34.5%">250</span><span class="axis-freq" style="left:45.1%">500</span><span class="axis-freq" style="left:55.6%">1K</span><span class="axis-freq" style="left:66.1%">2K</span><span class="axis-freq" style="left:76.6%">4K</span><span class="axis-freq" style="left:87.1%">8K</span><span class="axis-freq" style="left:97.6%">16K</span>
+          </div>
+          <div class="axis-row axis-mode1" aria-hidden="true">
+            <span>000°</span><span>090°</span><span>180°</span><span>270°</span><span>360°</span>
+          </div>
+          <div class="axis-row axis-mode2" aria-hidden="true">
+            <span>NOW</span><span>−0.5S</span><span>−1.0S</span><span>−1.5S</span><span>−2.0S</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Windows standby layer (hybrid merge): keeps the 3.0 STANDBY screen -->
+    <section class="win-standby" id="winStandby" aria-label="Standby">
+      <div class="ws-copy">
+        <div class="ws-kicker"><span class="ws-kline"></span>NO SIGNAL INPUT</div>
+        <div class="ws-word">STANDBY</div>
+        <div class="ws-cn">音 频 信 号 等 待 中</div>
+        <div class="ws-rule"><span></span><i></i></div>
+        <div class="ws-desc">FUNCTIONAL VISUAL SYSTEM</div>
+      </div>
+      <div class="ws-index"><span class="lcd-slot ws-index-lcd" id="winStandbyIndex"></span><span class="ws-index-cap">VISUAL<br>OUTPUT</span></div>
+      <img id="winStandbyLogo" class="ws-logo" alt="" hidden>
+      <div class="ws-corner-l">SYS.READY<br>VJ—03—261224</div>
+      <div class="ws-corner-r">STANDBY MODE<br>NO TRACK LOCK</div>
+      <div class="ws-edge ws-edge-left" aria-hidden="true"><span>VJVISION 3.0</span><i></i><span>VISUAL OUTPUT</span><i></i><span>FUNCTIONAL / 03</span></div>
+      <div class="ws-edge ws-edge-right" aria-hidden="true"><span>AUDIO REACTIVE</span><i></i><span>64 BAND</span><i></i><span>NO PORT / LOCAL</span></div>
+      <div class="ws-ticks" aria-hidden="true"></div>
+      <footer class="ws-hud">
+        <div class="ws-hud-l">
+          <div class="ws-hud-k"><i class="ws-tick"></i>SPECTRUM <span class="ws-sl">//</span> <span id="winHudMode">MIRRORED BARS</span></div>
+          <div class="ws-hud-sub"><span id="winHudFx">FX — OFF</span><span class="ws-hud-sep">/</span><span id="winHudPerf">PERF AUTO</span></div>
+        </div>
+        <div class="ws-hud-c"><span class="ws-hud-c-line"></span><span>VJVISION // FUNCTIONAL VISUAL SYSTEM</span><span class="ws-hud-c-line"></span></div>
+        <div class="ws-hud-r">
+          <div class="ws-hud-peak"><label>PEAK</label><span class="lcd-slot" id="winPeakLcd"></span><span>%</span></div>
+          <div class="ws-hud-beat"><label>BEAT</label><div class="ws-beat-bars" id="winBeatBars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+        </div>
+      </footer>
+    </section>
+
+  </main>
+
+  <!-- ───────── brand lockup: big in standby, docked small while playing ───────── -->
+  <div class="logo-layer" id="logoLayer" aria-hidden="true">
+    <div class="logo-unit" id="logoUnit">
+      <div class="logo-mark" id="logoMark">
+        <svg class="vj-logo" viewBox="0 0 400 400" focusable="false" aria-hidden="true">
+          <defs>
+            <path id="vj-arc-top" d="M 200,200 m -173,0 a 173,173 0 1,1 346,0"/>
+            <path id="vj-arc-bottom" d="M 200,200 m 173,0 a 173,173 0 0,1 -346,0"/>
+            <radialGradient id="vj-core-grad" cx="50%" cy="40%" r="68%">
+              <stop offset="0%" stop-color="#181c1e"/>
+              <stop offset="100%" stop-color="#080a0b"/>
+            </radialGradient>
+          </defs>
+
+          <g class="logo-spin-a">
+            <circle cx="200" cy="200" r="192" fill="none" stroke="rgba(236,230,216,.22)" stroke-width="1"/>
+            <circle cx="200" cy="200" r="184" fill="none" stroke="rgba(236,230,216,.46)" stroke-width="7" stroke-dasharray="1 9.6"/>
+            <circle cx="200" cy="200" r="177" fill="none" stroke="rgba(236,230,216,.12)" stroke-width="1"/>
+            <path d="M 200 8 A 192 192 0 0 1 332 58" fill="none" stroke="#ff5b2a" stroke-width="2.4" stroke-linecap="round"/>
+            <path d="M 200 392 A 192 192 0 0 1 68 342" fill="none" stroke="rgba(124,224,211,.72)" stroke-width="2.4" stroke-linecap="round"/>
+          </g>
+
+          <text class="logo-arc-txt" font-size="10.6" letter-spacing="3.2" fill="rgba(236,230,216,.62)">
+            <textPath href="#vj-arc-top" startOffset="50%" text-anchor="middle">ARCHIVE VISUAL TERMINAL · FILE 03 · 48 CH · LOCAL NODE</textPath>
+          </text>
+          <text class="logo-arc-txt" font-size="10.6" letter-spacing="3.2" fill="rgba(236,230,216,.44)">
+            <textPath href="#vj-arc-bottom" startOffset="50%" text-anchor="middle">VJVISION 3.0 · STANDBY PLATE · NO NETWORK · LOCAL ONLY</textPath>
+          </text>
+
+          <g class="logo-spin-b">
+            <circle cx="200" cy="200" r="158" fill="none" stroke="rgba(236,230,216,.24)" stroke-width="1" stroke-dasharray="2 8"/>
+            <circle cx="200" cy="200" r="151" fill="none" stroke="rgba(255,91,42,.62)" stroke-width="1.3" stroke-dasharray="132 817" stroke-linecap="round"/>
+            <rect x="196.5" y="34" width="7" height="7" fill="#ff5b2a"/>
+            <rect x="196.5" y="359" width="7" height="7" fill="rgba(236,230,216,.55)"/>
+            <rect x="34" y="196.5" width="7" height="7" fill="rgba(236,230,216,.55)"/>
+            <rect x="359" y="196.5" width="7" height="7" fill="#7ce0d3"/>
+          </g>
+
+          <g class="logo-plate">
+            <polygon points="200,82 302,141 302,259 200,318 98,259 98,141" fill="url(#vj-core-grad)" stroke="rgba(236,230,216,.42)" stroke-width="1.5"/>
+            <polygon points="200,94 292,147 292,253 200,306 108,253 108,147" fill="none" stroke="rgba(236,230,216,.13)" stroke-width="1"/>
+            <path d="M 98 141 h -0 M 98 141 v 14 M 98 141 h 14" fill="none" stroke="#ff5b2a" stroke-width="2"/>
+            <path d="M 302 259 v -14 M 302 259 h -14" fill="none" stroke="#ff5b2a" stroke-width="2"/>
+            <path d="M 302 141 v 14 M 302 141 h -14" fill="none" stroke="rgba(236,230,216,.4)" stroke-width="1.6"/>
+            <path d="M 98 259 v -14 M 98 259 h 14" fill="none" stroke="rgba(236,230,216,.4)" stroke-width="1.6"/>
+
+            <polygon class="logo-v" points="120,152 147,152 176,236 205,152 232,152 190,270 162,270" fill="#ece6d8"/>
+            <path class="logo-j" d="M 250 152 H 276 V 242 A 36 36 0 0 1 240 278 H 214 V 254 H 238 A 12 12 0 0 0 250 242 Z" fill="#ff5b2a"/>
+
+            <rect x="183" y="285" width="34" height="15" fill="#ff5b2a"/>
+            <text x="200" y="296" font-size="9.2" font-weight="800" text-anchor="middle" fill="#0a0b0c" letter-spacing="1.4" font-family="'Helvetica Neue',Arial,sans-serif">03</text>
+          </g>
+
+          <g class="logo-ember" fill="#ff5b2a">
+            <circle cx="200" cy="20" r="2.2"/>
+            <circle cx="380" cy="200" r="2.2"/>
+            <circle cx="20" cy="200" r="2.2" fill="rgba(236,230,216,.7)"/>
+          </g>
+        </svg>
+      </div>
+      <img class="logo-custom" id="standbyImg" alt="" draggable="false" hidden>
+      <div class="logo-word" id="logoWord">VJVISION</div>
+      <div class="logo-sub" id="logoSub"><span>ARCHIVE VISUAL TERMINAL</span><i></i><span>STANDBY PLATE 03</span></div>
+    </div>
+  </div>
+
+  <!-- ══════════ bottom dock ══════════ -->
+  <footer class="bottombar" id="bottombar">
+    <div class="foot-left">
+      <span class="key-hint"><kbd>F</kbd><span>全屏 <em>FULLSCREEN</em></span></span>
+      <span class="key-hint"><kbd>ESC</kbd><span>退出 / 关闭 <em>EXIT</em></span></span>
+    </div>
+    <div class="foot-right">
+      <span class="foot-brand"><i class="foot-sq"></i> VJVISION <b>3.0</b></span>
+      <span class="dot"></span>
+      <span class="mono">LOCAL ONLY</span>
+      <span class="dot"></span>
+      <span class="mono" id="footClock">00:00:00</span>
+    </div>
+  </footer>
+
+  <!-- invisible window-resize hit zones (windowed mode only) -->
+  <header class="win-chrome" id="winChrome">
+    <div class="wc-l">
+      <span class="wc-mark">VJ</span>
+      <span class="wc-brand">VJVISION</span>
+      <span class="wc-dim">// FUNCTIONAL VISUAL SYSTEM</span>
+    </div>
+    <div class="wc-m"><span class="wc-dot"></span><span id="winChromeState">STANDBY</span><span class="wc-sep">/</span><span>OUTPUT 03</span></div>
+    <div class="wc-r">
+      <span class="wc-hint"><kbd>F</kbd> FULLSCREEN</span>
+      <button type="button" class="wc-btn" id="winBtnFull" aria-label="Toggle fullscreen" title="Fullscreen (F)">
+        <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/></svg>
+      </button>
+      <button type="button" class="wc-btn" id="winBtnMin" aria-label="Minimize" title="Minimize">&#8212;</button>
+      <button type="button" class="wc-btn wc-close" id="winBtnClose" aria-label="Close visualizer" title="Close (Esc)">&#215;</button>
+    </div>
+  </header>
+  <div class="rz-layer" id="rzLayer" aria-hidden="true">
+    <div class="rz rz-n" data-edge="n"></div>
+    <div class="rz rz-s" data-edge="s"></div>
+    <div class="rz rz-e" data-edge="e"></div>
+    <div class="rz rz-w" data-edge="w"></div>
+    <div class="rz rz-ne" data-edge="ne"></div>
+    <div class="rz rz-nw" data-edge="nw"></div>
+    <div class="rz rz-se" data-edge="se"></div>
+    <div class="rz rz-sw" data-edge="sw"></div>
+  </div>
+
+  <div class="hero-stage" id="heroStage" aria-hidden="true">
+    <div class="hero-lcd" id="heroLcd"></div>
+  </div>
+  <div class="boot-mask" id="bootMask" aria-hidden="true"></div>
+</div>
+
+<script src="vendor/tongli/lcd-segments.js"></script>
+<script src="vendor/tongli/lcd-digits.js"></script>
+<script src="win_adapter.js"></script>
+<script src="viz.js"></script>
+<script src="motion.js"></script>
+<script src="hero-lcd.js"></script>
+<script>
+  (function () {
+    try {
+      var e = document.getElementById('winStandbyIndex');
+      if (e && window.LCDDigits && !e.querySelector('.lcd')) window.LCDDigits.mount(e, '03');
+      var p = document.getElementById('winPeakLcd');
+      if (p && window.LCDDigits && !p.querySelector('.lcd')) window.LCDDigits.mount(p, '000');
+      if (/[?&]demo=1/.test(location.search)) {
+        var appEl = document.getElementById('app');
+        var cs = document.getElementById('winChromeState');
+        if (appEl && cs && window.MutationObserver) {
+          var sync = function () { cs.textContent = appEl.dataset.state === 'playing' ? 'NOW PLAYING' : 'STANDBY'; };
+          new MutationObserver(sync).observe(appEl, { attributes: true, attributeFilter: ['data-state'] });
+          sync();
+        }
+      }
+    } catch (err) {}
+  })();
+</script>
+</body>
+</html>

@@ -25,6 +25,8 @@ struct Prefs {
     QString bgColor = "#000000"; // default background color (hex "#RRGGBB") — used when bgMode==0
     QString language = "zh";   // "zh" | "en"
     int vizMode = 0;           // 0=Mirrored Bars, 1=Radial, 2=Waterfall
+    QString djName = "VJVISION"; // hero LCD standby / playing name (A-Z 0-9, <=10)
+    bool proLinkOn = false;    // keep ProDJ Link monitoring enabled across launches
     float logoSizeStandby = 1.0f;   // standby logo ratio (1.0 = full window)
     float logoSizePlaying = 0.30f;  // playing logo ratio (landscape default 0.30)
     MatchParams match;         // 引擎参数（产品 UI 不暴露；兜底/二次开发接口）

@@ -25,17 +25,17 @@
 #include "util/audio_file.h"
 #include "util/version.h"
 #ifdef VJVC_WITH_QT
-#include <QApplication>
 #include <QCoreApplication>
 #include <QDir>
 #include <QGuiApplication>
-#include <QIcon>
 #include <QMetaObject>
 #include <QObject>
 #include <QScreen>
-#include "viz/qt_viz.h"
 #include "viz/viz_controller.h"
-#include "ui/control_panel.h"
+#include "ui/console_bridge.h"
+#include "ui/webview_host.h"
+
+#include <objbase.h>
 #endif
 
 #include <atomic>
@@ -43,6 +43,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
+#include <memory>
 #include <string>
 #include <thread>
 #include <vector>
@@ -274,35 +275,44 @@ static int listenCmd(const std::string& dbPath, int deviceIndex) {
 // Standalone visualizer (windowed, drag to any monitor, F to fullscreen).
 static int vizCmd(int argc, char** argv, const std::string& dbPath,
                   int deviceIndex) {
-    QApplication app(argc, argv);
-    app.setWindowIcon(QIcon(":/viz/VJVision_icon.png"));
+    // The visualizer is now a WebView2 window; it needs a COM STA on the UI
+    // thread, initialised before QGuiApplication just like the console host.
+    const HRESULT comHr = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);
+    const bool comInitialized = SUCCEEDED(comHr);
+    int rc = 1;
+    {
+        QGuiApplication app(argc, argv);
 
-    VizController ctl;
-    QObject::connect(&ctl, &VizController::logMessage, &app,
-        [](const QString& line) {
-            printf("%s\n", line.toUtf8().constData());
-            fflush(stdout); // line-visible when stdout is redirected to a file
-        }, Qt::DirectConnection);
+        VizController ctl;
+        QObject::connect(&ctl, &VizController::logMessage, &app,
+            [](const QString& line) {
+                printf("%s\n", line.toUtf8().constData());
+                fflush(stdout); // line-visible when stdout is redirected to a file
+            }, Qt::DirectConnection);
 
-    // CLI still accepts the documented volatile enumeration index; resolve it
-    // once at startup to the stable WASAPI endpoint id used by the worker.
-    std::wstring deviceId;
-    if (deviceIndex >= 0) {
-        const auto devices = WasapiCapture::listDevices();
-        if (deviceIndex < (int)devices.size()) {
-            deviceId = devices[deviceIndex].id;
-        } else {
-            fprintf(stderr, "Device index %d not found — using default loopback.\n",
-                    deviceIndex);
+        // CLI still accepts the documented volatile enumeration index; resolve it
+        // once at startup to the stable WASAPI endpoint id used by the worker.
+        std::wstring deviceId;
+        if (deviceIndex >= 0) {
+            const auto devices = WasapiCapture::listDevices();
+            if (deviceIndex < (int)devices.size()) {
+                deviceId = devices[deviceIndex].id;
+            } else {
+                fprintf(stderr, "Device index %d not found — using default loopback.\n",
+                        deviceIndex);
+            }
+        }
+        if (ctl.start(dbPath, deviceId)) {
+            // In standalone mode, closing the visualizer (Escape) exits the app.
+            QObject::connect(&ctl, &VizController::sessionStopped,
+                             &app, [&] { app.quit(); });
+            QObject::connect(&app, &QCoreApplication::aboutToQuit,
+                             [&] { ctl.stop(); });
+            rc = app.exec();
         }
     }
-    if (!ctl.start(dbPath, deviceId)) return 1;
-    // In standalone mode, closing the visualizer (Escape) exits the app.
-    QObject::connect(&ctl, &VizController::sessionStopped,
-                     &app, [&] { app.quit(); });
-    QObject::connect(&app, &QCoreApplication::aboutToQuit,
-                     [&] { ctl.stop(); });
-    return app.exec();
+    if (comInitialized) CoUninitialize();
+    return rc;
 }
 
 // M4: main control panel. No command-line argument launches this.
@@ -336,21 +346,18 @@ QString perDirKernelName(const wchar_t* prefix) {
     return QString::fromWCharArray(prefix) + QString::number(h, 16);
 }
 
-void raiseWidgetToFront(QWidget* w) {
-    HWND hwnd = reinterpret_cast<HWND>(w->winId());
-    if (IsIconic(hwnd))
-        ShowWindow(hwnd, SW_RESTORE);     // un-minimize first
-    SetForegroundWindow(hwnd);
-    BringWindowToTop(hwnd);
-}
-
 }  // namespace
 
 static int panelCmd(int argc, char** argv) {
-    QApplication app(argc, argv);
-    app.setWindowIcon(QIcon(":/viz/VJVision_icon.png"));
+    // WebView2 needs a COM STA on the UI thread. Initialise it before Qt; Qt's
+    // own OLE initialisation then shares this apartment.
+    const HRESULT comHr = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);
+    const bool comInitialized = SUCCEEDED(comHr);
+    auto app = std::make_unique<QGuiApplication>(argc, argv);
+    app->setQuitOnLastWindowClosed(false);
+    app->setApplicationName(QStringLiteral("VJVision"));
 
-    // First check happens right after QApplication (applicationDirPath needs
+    // First check happens right after QGuiApplication (applicationDirPath needs
     // it) and BEFORE constructing any panel/device resources.
     const std::wstring mutexName =
         perDirKernelName(kInstMutexPrefix).toStdWString();
@@ -370,6 +377,8 @@ static int panelCmd(int argc, char** argv) {
             CloseHandle(hEv);
         }
         if (hMutex) CloseHandle(hMutex);
+        app.reset();
+        if (comInitialized) CoUninitialize();
         return 0;
     }
 
@@ -378,20 +387,47 @@ static int panelCmd(int argc, char** argv) {
         perDirKernelName(kInstEventPrefix).toStdWString();
     HANDLE hRaise = CreateEventW(nullptr, FALSE, FALSE, eventName.c_str());
 
-    ControlPanel panel;
-    panel.show();
-
-    // Background waiter (detached; dies with the process — the OS closes both
-    // kernel handles and terminates the thread at exit).
-    std::thread([hRaise, &panel] {
+    vj::ConsoleBridge bridge;
+    vj::WebViewHost host(GetModuleHandleW(nullptr), bridge.userDataDir(),
+                         QStringLiteral("VJVision 3.0 // Archive Control"), 1440, 900);
+    const bool started = host.start(
+        [&bridge](const QJsonObject& msg) { bridge.handleMessage(msg); },
+        [&app](int code) { QCoreApplication::exit(code); });
+    if (!started) {
+        const QString err = host.lastError();
+        if (!err.isEmpty()) {
+            const std::wstring message = err.toStdWString() + L"\n\nVJVision 3.0";
+            MessageBoxW(nullptr, message.c_str(), L"VJVision — WebView2 启动失败",
+                        MB_OK | MB_ICONERROR);
+        }
+        host.shutdown();
+        if (hRaise) CloseHandle(hRaise);
+        if (hMutex) CloseHandle(hMutex);
+        app.reset();
+        if (comInitialized) CoUninitialize();
+        return 3;
+    }
+    bridge.setOwnerWindow(host.hwnd());
+    bridge.setSender([&host](const QJsonObject& obj) { host.postJson(obj); });
+    // Same-folder second launch: signal the running window to come forward.
+    const HWND hwnd = host.hwnd();
+    std::thread([hRaise, hwnd] {
         while (hRaise && WaitForSingleObject(hRaise, INFINITE) == WAIT_OBJECT_0) {
-            QMetaObject::invokeMethod(&panel,
-                [&panel] { raiseWidgetToFront(&panel); },
-                Qt::QueuedConnection);
+            QMetaObject::invokeMethod(qApp, [hwnd] {
+                if (!IsWindow(hwnd)) return;
+                if (IsIconic(hwnd)) ShowWindow(hwnd, SW_RESTORE);
+                SetForegroundWindow(hwnd);
+                BringWindowToTop(hwnd);
+            }, Qt::QueuedConnection);
         }
     }).detach();
 
-    return app.exec();
+    const int exitCode = app->exec();
+    bridge.shutdown();
+    host.shutdown();
+    app.reset();
+    if (comInitialized) CoUninitialize();
+    return exitCode;
 }
 #endif
 

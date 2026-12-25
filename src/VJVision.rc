@@ -1,1 +1,2 @@
 IDI_ICON1    ICON    DISCARDABLE    "VJVision.ico"
+1 RT_MANIFEST "ui\\webview.manifest"
