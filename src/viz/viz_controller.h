@@ -13,11 +13,14 @@
 
 #include <QObject>
 #include <atomic>
+#include <cstdint>
 #include <memory>
 #include <mutex>
 #include <string>
 #include <thread>
 #include <vector>
+
+namespace beatlink { class BeatListener; }
 
 namespace vj {
 
@@ -108,10 +111,17 @@ private:
         std::string key;
     };
 LinkFallback linkFallbackCopy() const;
-mutable std::mutex linkMtx_;
-LinkFallback linkFallback_;
-std::atomic<bool> linkAudioHold_{false}; // pause/scratch clear may hold while audible
-std::atomic<bool> linkPaused_{false};    // CDJ paused: audio-energy hold decides
+    mutable std::mutex linkMtx_;
+    LinkFallback linkFallback_;
+    std::atomic<bool> linkAudioHold_{false}; // pause/scratch clear may hold while audible
+    std::atomic<bool> linkPaused_{false};    // CDJ paused: audio-energy hold decides
+
+    // ProDJ Link beat clock: BeatFinder delivers real CDJ "new beat" packets
+    // (UDP 50001); the worker converts its sequence into the visual pulse.
+    // Keep the counter in a shared_ptr because a beat callback may still be
+    // iterating after stop() removes the listener.
+    std::shared_ptr<std::atomic<uint64_t>> linkBeatSeq_;
+    std::shared_ptr<beatlink::BeatListener> linkBeatListener_;
 };
 
 } // namespace vj

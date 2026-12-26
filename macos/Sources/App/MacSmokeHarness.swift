@@ -275,7 +275,7 @@ final class MacSmokeHarness {
             check("console.update_ui_present", (first["updateRail"] as? Bool) == true && (first["updateLayer"] as? Bool) == true && (first["updateApply"] as? Bool) == true, "rail/layer/apply")
             check("console.dj_name_input_max20", (first["djInput"] as? Bool) == true && (first["djMax"] as? String) == "20", "max=\(first["djMax"] ?? "")")
             let initUpdate = (model.stateSnapshot()["update"] as? [String: Any]) ?? [:]
-            check("state.update_snapshot_shape", initUpdate["current"] as? String == "3.0.0" && initUpdate["source"] != nil && initUpdate["installed"] != nil && initUpdate["status"] != nil, "\(initUpdate["status"] ?? "?") installed=\(initUpdate["installed"] ?? "?")")
+            check("state.update_snapshot_shape", initUpdate["current"] as? String == "3.0.1" && initUpdate["source"] != nil && initUpdate["installed"] != nil && initUpdate["status"] != nil, "\(initUpdate["status"] ?? "?") installed=\(initUpdate["installed"] ?? "?")")
             await snapshotPNG(console.webView, name: "macos-console-overview.png")
 
             // New UPDATE rail/modal: the real shared page must open the modal
@@ -293,7 +293,7 @@ final class MacSmokeHarness {
             check("console.update_modal_closes", modalClosed == "1", "")
 
             // Real GitHub Releases check (the app's default feed, no mock env):
-            // latest stable v3.0.0 == local 3.0.0 must settle as upToDate even
+            // latest stable v3.0.1 == local 3.0.1 must settle as upToDate even
             // though the release has no macOS asset yet. This also verifies the
             // update state push and manual-check flag in the shared modal.
             let updateSettled = await waitUntil(20) {
@@ -306,7 +306,7 @@ final class MacSmokeHarness {
             let updateLatest = (updateState["latest"] as? String) ?? ""
             let updateCurrent = (updateState["current"] as? String) ?? ""
             let updateManual = (updateState["manual"] as? Bool) ?? false
-            check("update.real_github_check_up_to_date", updateSettled && updateStatus == "upToDate" && updateLatest == "3.0.0" && updateCurrent == "3.0.0", "status=\(updateStatus) current=\(updateCurrent) latest=\(updateLatest) manual=\(updateManual) error=\(updateState["error"] ?? "")")
+            check("update.real_github_check_up_to_date", updateSettled && updateStatus == "upToDate" && updateLatest == "3.0.1" && updateCurrent == "3.0.1", "status=\(updateStatus) current=\(updateCurrent) latest=\(updateLatest) manual=\(updateManual) error=\(updateState["error"] ?? "")")
             if updateStatus == "upToDate" {
                 _ = try? await js("document.querySelector('#updateOpen').click(); true;")
                 await sleep(0.3)

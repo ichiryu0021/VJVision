@@ -16,6 +16,9 @@
 #ifdef DEFAULT_PITCH
 #undef DEFAULT_PITCH  // wingdi.h macro collides with SafetyCurtain's constant
 #endif
+#include <beatlink/Beat.hpp>
+#include <beatlink/BeatFinder.hpp>
+#include <beatlink/BeatListener.hpp>
 #include <beatlink/CdjStatus.hpp>
 #include <beatlink/VirtualCdj.hpp>
 #include <beatlink/data/MetadataFinder.hpp>
@@ -104,7 +107,8 @@ FpResult alignBestTail(const std::vector<Fingerprint>& fps,
 }
 } // namespace
 
-VizController::VizController(QObject* parent) : QObject(parent) {}
+VizController::VizController(QObject* parent)
+    : QObject(parent), linkBeatSeq_(std::make_shared<std::atomic<uint64_t>>(0)) {}
 
 VizController::~VizController() {
     stop();
@@ -273,6 +277,17 @@ bool VizController::start(const std::string& dbPath, const std::wstring& deviceI
     multicast_->add(ipcSink_);
 
     running_.store(true);
+    linkBeatSeq_->store(0, std::memory_order_relaxed);
+    try {
+        auto seq = linkBeatSeq_;
+        linkBeatListener_ = std::make_shared<beatlink::BeatListenerCallbacks>(
+            [seq](const beatlink::Beat&) {
+                seq->fetch_add(1, std::memory_order_relaxed);
+            });
+        beatlink::BeatFinder::getInstance().addBeatListener(linkBeatListener_);
+    } catch (...) {
+        linkBeatListener_.reset();
+    }
     worker_ = std::thread(&VizController::workerFunc, this, dbPath, deviceId);
     const QString deviceLabel = deviceId.empty()
         ? QStringLiteral("default loopback")
@@ -294,6 +309,14 @@ void VizController::stop() {
 
     running_.store(false);
     if (worker_.joinable()) worker_.join();
+    if (linkBeatListener_) {
+        try {
+            beatlink::BeatFinder::getInstance().removeBeatListener(linkBeatListener_);
+        } catch (...) {
+        }
+        linkBeatListener_.reset();
+    }
+    linkBeatSeq_->store(0, std::memory_order_relaxed);
     if (ipcSink_) {
         ipcSink_->stop();
         ipcSink_.reset();
@@ -355,6 +378,10 @@ void VizController::workerFunc(std::string dbPath, std::wstring deviceId) {
     auto nextTick = clock::now();   // start immediately — don't wait 3s
     auto nextSpectrum = clock::now();
     auto lastBeatTick = clock::now();
+    uint64_t linkBeatSeqSeen = 0;
+    float linkBeatEnv = 0.f;
+    clock::time_point lastLinkBeatAccepted{};
+    bool linkBeatLogged = false;
 
     // Track silent→audible edge so we can fire recognition immediately
     // when music comes back (don't wait for the next tick slot).
@@ -496,6 +523,37 @@ void VizController::workerFunc(std::string dbPath, std::wstring deviceId) {
             float beatDt = std::chrono::duration<float>(now - lastBeatTick).count();
             beatDt = std::min(0.25f, std::max(0.005f, beatDt));
             lastBeatTick = now;
+            // Prefer the CDJ's actual beat clock whenever BeatFinder is
+            // receiving beat packets.  Its raw packets arrive twice per beat
+            // on CDJ-3000X, so ignore a second edge inside 150 ms; otherwise
+            // the hardware pulse replaces the audio-derived BeatTracker
+            // envelope (and also keeps flashing if audio capture is quiet).
+            const uint64_t seqNow = linkBeatSeq_ ? linkBeatSeq_->load(std::memory_order_relaxed) : 0;
+            bool linkBeatFired = false;
+            if (seqNow != linkBeatSeqSeen) {
+                linkBeatSeqSeen = seqNow;
+                const bool firstBeat = lastLinkBeatAccepted.time_since_epoch().count() == 0;
+                if (firstBeat ||
+                    now - lastLinkBeatAccepted >= std::chrono::milliseconds(150)) {
+                    lastLinkBeatAccepted = now;
+                    linkBeatEnv = 1.f;
+                    linkBeatFired = true;
+                }
+            }
+            if (!linkBeatFired && linkBeatEnv > 0.f) {
+                linkBeatEnv *= std::exp(-beatDt * 1000.f / 280.f);
+                if (linkBeatEnv < 0.001f) linkBeatEnv = 0.f;
+            }
+            const bool linkBeatLive =
+                lastLinkBeatAccepted.time_since_epoch().count() != 0 &&
+                now - lastLinkBeatAccepted < std::chrono::milliseconds(2000);
+            auto activeBeat = [&]() -> float {
+                return linkBeatLive ? linkBeatEnv : beatTracker.beat();
+            };
+            if (linkBeatFired && !linkBeatLogged) {
+                linkBeatLogged = true;
+                log("ProDJ Link beat clock active — visual pulses follow the CDJ beat.");
+            }
             if (cap.deviceLost()) {
                 std::fill(bins.begin(), bins.end(), 0.f);
                 std::fill(logRawBins.begin(), logRawBins.end(), 0.f);
@@ -622,7 +680,7 @@ void VizController::workerFunc(std::string dbPath, std::wstring deviceId) {
                     const float* outBins = refWasActive ? refDisplayBins.data() : bins.data();
                     { std::lock_guard<std::mutex> lock(binsMtx_); lastBins_.assign(outBins, outBins + VIZ_SPECTRUM_BINS); }
                     sink->onSpectrum(outBins, VIZ_SPECTRUM_BINS, displayPeak,
-                                     beatTracker.beat());
+                                     activeBeat());
                     if (engine->currentSongId() < 0) setStatus(VizStatus::Listening);
                 } else {
                     refWasActive = false;
@@ -633,7 +691,7 @@ void VizController::workerFunc(std::string dbPath, std::wstring deviceId) {
                     { std::lock_guard<std::mutex> lock(binsMtx_); lastBins_.assign(VIZ_SPECTRUM_BINS, 0.f); }
                     beatTracker.process(rawBins.data(), VIZ_SPECTRUM_BINS, beatDt, true);
                     sink->onSpectrum(bins.data(), VIZ_SPECTRUM_BINS, 0.f,
-                                     beatTracker.beat());
+                                     activeBeat());
                 }
             }
         }

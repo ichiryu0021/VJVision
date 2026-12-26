@@ -134,7 +134,7 @@ public final class MacUpdateController: NSObject, URLSessionDataDelegate {
     /// - Parameters:
     ///   - appDir: folder containing the running VJVision.app (not the .app itself).
     ///   - dataDir: VJVision data folder (same value as Preferences.dataDir).
-    ///   - currentVersion: defaults to Info.plist CFBundleShortVersionString, then "3.0.0".
+    ///   - currentVersion: defaults to Info.plist CFBundleShortVersionString, then "3.0.1".
     ///   - feedURL: defaults to VJVISION_UPDATE_FEED_URL, then GitHub Releases API.
     ///   - appBundleName: name of the running bundle inside appDir; defaults to "VJVision.app".
     public init(appDir: String,
@@ -154,9 +154,9 @@ public final class MacUpdateController: NSObject, URLSessionDataDelegate {
         self.cacheDir = (self.dataDir as NSString).appendingPathComponent("update-cache")
 
         let plistVersion = (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String) ?? ""
-        let chosenVersion = currentVersion ?? (plistVersion.isEmpty ? "3.0.0" : plistVersion)
+        let chosenVersion = currentVersion ?? (plistVersion.isEmpty ? "3.0.1" : plistVersion)
         let trimmedVersion = chosenVersion.trimmingCharacters(in: .whitespacesAndNewlines)
-        self.currentVersion = trimmedVersion.isEmpty ? "3.0.0" : trimmedVersion
+        self.currentVersion = trimmedVersion.isEmpty ? "3.0.1" : trimmedVersion
 
         let envFeed = (env["VJVISION_UPDATE_FEED_URL"] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         let explicitFeed = (feedURL ?? "").trimmingCharacters(in: .whitespacesAndNewlines)

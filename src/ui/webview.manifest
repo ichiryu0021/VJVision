@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">
-  <assemblyIdentity type="win32" name="VJVision" version="3.0.0.0" processorArchitecture="amd64"/>
+  <assemblyIdentity type="win32" name="VJVision" version="3.0.1.0" processorArchitecture="amd64"/>
   <description>VJVision 3.0 — real-time track recognition and audio-reactive visualizer</description>
   <application xmlns="urn:schemas-microsoft-com:asm.v3">
     <windowsSettings>

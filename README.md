@@ -86,7 +86,7 @@ cmake --build build --config Release --parallel 2
 macOS 版（arm64，macOS 13+）需要 Xcode 15+ / Command Line Tools；不需要 Qt/CMake：
 
 ```bash
-bash macos/build_macos.sh --clean   # → dist/VJVision.app + dist/VJVision-3.0.0-macOS-arm64.zip
+bash macos/build_macos.sh --clean   # → dist/VJVision.app + dist/VJVision-3.0.1-macOS-arm64.zip
 ```
 
 构建/运行/测试细节见 `macos/README.md`。

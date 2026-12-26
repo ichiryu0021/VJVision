@@ -73,6 +73,7 @@ private:
     void closeClient(int targetPlayer);
 
     void requestPlayerDBServerPort(const beatlink::DeviceAnnouncement& announcement);
+    void beginPortLookup(const beatlink::DeviceAnnouncement& announcement);
     int chooseAskingPlayerNumber(const beatlink::DeviceAnnouncement& targetPlayer);
 
     void closeIdleClients();

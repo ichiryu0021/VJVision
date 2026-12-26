@@ -55,6 +55,30 @@ VJVision 3.0 uses [beat-link-cpp](https://github.com/daitomanabe/beat-link-cpp) 
 12. Env-gated diagnostics in `MetadataFinder.cpp`, `ArtFinder.cpp`, `dbserver/Client.cpp`, `VirtualCdj.cpp`:
     `VJVISION_LINK_DEBUG=1` emits `[vjlink]`/`[vjart]` timing traces to stderr (inactive otherwise).
 
+## VJVision ProDJ Link metadata recovery patch (2026-12-27, EPL-2.0 files)
+
+13. `include/beatlink/dbserver/ConnectionManager.hpp` and `src/dbserver/ConnectionManager.cpp` (also mirrored in
+    `third_party/beatlink-macos`): a player may answer `0xffff` while its dbserver is still starting (or change
+    its port when the dbserver restarts). Treat that as "not ready" instead of caching it: retry the 12523 lookup
+    with capped backoff, start a fresh lookup whenever a port is missing/invalid, and drop the cached port when
+    opening its TCP connection fails. Previously a cached `65535` produced endless SynSent connections and all
+    track metadata stayed at "loading". The Windows prebuilt `beatlink.lib` is unchanged; CMake compiles
+    this patched translation unit into VJVision so its object definitions take precedence over the old library
+    member.
+
+14. `src/data/MetadataFinder.cpp`: fixed a recursive `hotCacheMutex_` lock when another deck already had the
+    same track cached. `updateMetadata()` was called while holding `hotCacheMutex_`; MSVC threw
+    "resource deadlock would occur" and the second deck never updated its title/artist. The cached metadata
+    is now copied under the lock and applied after releasing it. A metadata reply is also discarded when the
+    deck has already switched to a different track reference, so a slow reply cannot overwrite the new track.
+    VJVision's visualizer also listens to `BeatFinder` (UDP 50001) and uses the CDJ's actual beat packets for
+    its pulse/flash envelope when they are arriving; audio beat tracking remains the fallback.
+
+15. `src/data/BeatGridFinder.cpp` (started by TimeFinder): same cached-track recursive-lock fix. Once the
+    MetadataFinder deadlock was removed, two decks sharing a track reached this finder's `updateBeatGrid()`
+    under `hotCacheMutex_` and threw "resource deadlock would occur" on every metadata update; copy the grid
+    first, release the lock, then apply it.
+
 VJVision-side (`src/link/prodjlink_service.cpp`, `src/ui/console_bridge.cpp`): the whole worker is **warmed at
 console launch**; `停止监听` hides the data but keeps the connection warm for instant re-enable (released on app
 exit). If a claim is rejected because another soft player (e.g. the Mac VJVision) holds the chosen number, the

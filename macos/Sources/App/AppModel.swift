@@ -184,7 +184,7 @@ final class AppModel: NSObject, ConsoleMessageDelegate, @preconcurrency VisualWi
 
     func stateSnapshot() -> [String: Any] {
         var st: [String: Any] = [
-            "version": "3.0.0",
+            "version": "3.0.1",
             "language": prefs.language,
             "dataDir": prefs.dataDir.path,
             "dbPath": prefs.dbPath,
@@ -269,7 +269,7 @@ final class AppModel: NSObject, ConsoleMessageDelegate, @preconcurrency VisualWi
                           "更新 v\(ver) 已下载并通过校验 · 点击左下 UPDATE 重启并更新",
                           "Update v\(ver) downloaded & verified · click UPDATE to restart"), level: "info")
         } else if st == "upToDate" && (state["manual"] as? Bool ?? false) {
-            let cur = (state["current"] as? String) ?? "3.0.0"
+            let cur = (state["current"] as? String) ?? "3.0.1"
             toast(Self.tr(prefs.language,
                           "已是最新版本 v\(cur)",
                           "You are on the latest version v\(cur)"), level: "info")

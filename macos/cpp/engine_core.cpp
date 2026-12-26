@@ -1490,7 +1490,7 @@ void VjEngine::runSession(std::string dbPath, std::string deviceId, int flags) {
 extern "C" {
 
 const char* vj_engine_version(void) {
-    return "3.0.0-macos.audio-core.parity5197";
+    return "3.0.1-macos.audio-core.parity5197";
 }
 
 VjEngine* vj_engine_create(const VjEngineConfig* config) {

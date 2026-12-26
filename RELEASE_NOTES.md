@@ -1,5 +1,23 @@
 # VJVision 发布说明 / Release Notes
 
+## v3.0.1 (2026-12-27)
+
+### 🛠 修复
+
+- **ProDJ Link 曲目信息**：Rekordbox 的 dbserver 在就绪前返回 `0xFFFF` 时不再被缓存成端口 `65535`；端口缺失或连接失败会自动重查，曲名、艺人、时长与封面恢复正常。
+- **双机同曲 / 快速切歌**：修复 MetadataFinder 与 BeatGridFinder 的递归锁（`resource deadlock would occur`），两台机台载入同一首曲目时第二台不再停在旧曲目；迟到的旧元数据也不会覆盖新曲目。
+- **正在播放**：固定按 1→2→3→4 编号顺序，不因播放状态换位；未接入或无曲目的机台不显示。
+- **字体**：曲名/艺人/专辑和显示字体改用随包 Glow Sans SC（约 2.1 万汉字，补全“烬”“《》”等字形），拉丁字母和数字使用 Chakra Petch。
+- **拍子闪烁**：收到 ProDJ Link 实际拍子包时，可视化改用 CDJ 拍点（对每拍重复包去重）；约 2 秒无拍子包时回退音频节拍。
+
+### 📦 资产（GitHub Release v3.0.1）
+
+| 文件 | 大小 | SHA-256 |
+|---|---:|---|
+| `VJVision-3.0.1-windows-x64.zip` | 45,334,519 B | `cac9e808738e624f20517df8862e3635bb7bbde73d93511b06e10fe84fe1e4ce` |
+| `VJVision-3.0.1-windows-x64-installer.exe` | 35,264,175 B | `5b03853ae8f3e4022bb876695f6e6b6990ee558558e8e347e843049867a7cf61` |
+| `VJVision-3.0.1-macOS-arm64.zip` | 26,880,314 B | `65a910d7f5c0dc90986f4117827368dcbb2d9c14e74544da8bd035421acb2585` |
+
 ## v3.0.0 (2026-12-25)
 
 **从 v2.2.2 升级到 3.0**：控制台重做为 WebView2 无边框档案控制台，视觉输出升级为 WebView2 机能风舞台；保留实时指纹识曲、音乐电池与音频响应可视化，并新增 ProDJ Link 只读状态与 GitHub Releases 自动更新。
@@ -40,4 +58,3 @@
 ## v2.2.2 及更早版本
 
 历史版本说明见对应 GitHub Release；v2.2.2 重点：keylock 变速识别优化、音乐电池 ChargeBarEngine 以 MIT 开源（保留署名）、音频设备记忆、单实例改进。
-

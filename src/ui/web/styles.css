@@ -7,7 +7,13 @@
 @font-face { font-family: "Rajdhani"; src: url("viz/vendor/fonts/Rajdhani-Medium.ttf") format("truetype"); font-weight: 500; font-style: normal; font-display: swap; }
 @font-face { font-family: "Rajdhani"; src: url("viz/vendor/fonts/Rajdhani-SemiBold.ttf") format("truetype"); font-weight: 600; font-style: normal; font-display: swap; }
 @font-face { font-family: "Rajdhani"; src: url("viz/vendor/fonts/Rajdhani-Bold.ttf") format("truetype"); font-weight: 700; font-style: normal; font-display: swap; }
-@font-face { font-family: "ZCOOL KuHei"; src: url("viz/vendor/fonts/ZCOOLKuHei.ttf") format("truetype"); font-weight: 400 700; font-style: normal; font-display: swap; }
+@font-face { font-family: "Chakra Petch"; src: url("viz/vendor/fonts/ChakraPetch-Regular.ttf") format("truetype"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Chakra Petch"; src: url("viz/vendor/fonts/ChakraPetch-Medium.ttf") format("truetype"); font-weight: 500; font-style: normal; font-display: swap; }
+@font-face { font-family: "Chakra Petch"; src: url("viz/vendor/fonts/ChakraPetch-SemiBold.ttf") format("truetype"); font-weight: 600; font-style: normal; font-display: swap; }
+@font-face { font-family: "Chakra Petch"; src: url("viz/vendor/fonts/ChakraPetch-Bold.ttf") format("truetype"); font-weight: 700; font-style: normal; font-display: swap; }
+@font-face { font-family: "Glow Sans SC Normal"; src: url("viz/vendor/fonts/GlowSansSC-Normal-Regular.otf") format("opentype"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Glow Sans SC Normal"; src: url("viz/vendor/fonts/GlowSansSC-Normal-Medium.otf") format("opentype"); font-weight: 500; font-style: normal; font-display: swap; }
+@font-face { font-family: "Glow Sans SC Normal"; src: url("viz/vendor/fonts/GlowSansSC-Normal-Bold.otf") format("opentype"); font-weight: 700; font-style: normal; font-display: swap; }
 
 :root {
   --bg: #090b0d;
@@ -28,9 +34,13 @@
   --paper: #e7e1d1;
   --paper-ink: #17191b;
   --font-body: "Noto Sans SC", "Microsoft YaHei UI", "Microsoft YaHei", "Segoe UI", sans-serif;
-  --font-display: "Rajdhani", "ZCOOL KuHei", "Bahnschrift", "Microsoft YaHei UI", sans-serif;
+  --font-display: "Rajdhani", "Glow Sans SC Normal", "Bahnschrift", "Microsoft YaHei UI", sans-serif;
   --font-cond: "Bahnschrift SemiBold Condensed", "Bahnschrift", "Arial Narrow", "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", sans-serif;
   --font-mono: "Cascadia Mono", "Consolas", "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", monospace;
+  /* Track info only: Latin/digits/ASCII punctuation -> Chakra Petch;
+     Chinese/Japanese (incl. kana) -> Glow Sans SC Normal (full CJK coverage).
+     ZCOOL KuHei only had ~3.5k CJK glyphs and dropped 烬/《/》 to a mixed fallback. */
+  --font-song: "Chakra Petch", "Glow Sans SC Normal", sans-serif;
 }
 
 * { box-sizing: border-box; }
@@ -539,8 +549,8 @@ html[lang="en"] .h-en { display: none; }
 .np-pnum { --lcd-size: 27px; --lcd-lit: #e9e3d5; --lcd-ghost-color: #e9e3d5; --lcd-ghost-alpha: 0.085; --lcd-glow: transparent; height: 15px; }
 .np-card.is-playing .np-pnum { --lcd-lit: #ff8d63; }
 .np-badges { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
-.np-title { margin-top: 4px; font-family: var(--font-display); font-size: 18px; font-weight: 900; line-height: 1.2; letter-spacing: 0.025em; color: #f0eadc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.np-artist { margin-top: 3px; font-family: var(--font-body); font-size: 10px; font-weight: 600; letter-spacing: 0.09em; color: #ff8d63; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.np-title { margin-top: 4px; font-family: var(--font-song); font-size: 18px; font-weight: 900; line-height: 1.2; letter-spacing: 0.025em; color: #f0eadc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.np-artist { margin-top: 3px; font-family: var(--font-song); font-size: 10px; font-weight: 600; letter-spacing: 0.09em; color: #ff8d63; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .np-card.is-paused .np-artist { color: #8bd8ce; }
 .np-deck { display: flex; align-items: flex-end; gap: 14px; margin-top: 6px; min-width: 0; }
 .np-stat { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
@@ -758,10 +768,10 @@ input[type="range"]:disabled { opacity: 0.3; cursor: default; }
 .paf-code { position: relative; z-index: 1; font-family: var(--font-cond); font-size: 21px; line-height: 1; color: rgba(255, 255, 255, 0.86); letter-spacing: 0.02em; text-shadow: 0 2px 8px rgba(0, 0, 0, 0.4); }
 .paf-mark { position: relative; z-index: 1; font-family: var(--font-mono); font-size: 6px; letter-spacing: 0.11em; color: rgba(255, 255, 255, 0.58); }
 .pc-info { flex: 1; min-width: 0; padding-top: 2px; }
-.pc-title { font-family: var(--font-display); font-size: 14.5px; font-weight: 900; letter-spacing: 0.03em; line-height: 1.32; color: #eee8da; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pc-artist { margin-top: 4px; font-family: var(--font-body); font-size: 9.5px; font-weight: 600; letter-spacing: 0.11em; color: #ff8d63; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pc-title { font-family: var(--font-song); font-size: 14.5px; font-weight: 900; letter-spacing: 0.03em; line-height: 1.32; color: #eee8da; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pc-artist { margin-top: 4px; font-family: var(--font-song); font-size: 9.5px; font-weight: 600; letter-spacing: 0.11em; color: #ff8d63; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .is-paused .pc-artist { color: #8bd8ce; }
-.pc-album { margin-top: 3px; font-family: var(--font-mono); font-size: 7px; letter-spacing: 0.04em; color: #747c77; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pc-album { margin-top: 3px; font-family: var(--font-song); font-size: 7px; letter-spacing: 0.04em; color: #747c77; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pc-beat { display: flex; align-items: center; gap: 6px; margin-top: 10px; }
 .pc-beat-lbl { font-family: var(--font-mono); font-size: 6px; letter-spacing: 0.1em; color: #6f7772; }
 .pc-beat-dots { display: inline-flex; align-items: center; gap: 3px; }

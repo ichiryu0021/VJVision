@@ -580,8 +580,12 @@ let nowPlayingSignature = '';
   /* ---------------------------------------------------------------- rendering: overview Now Playing */
   function nowPlayingPlayers() {
     return onlinePlayers()
+      // The overview bays stay in machine order 1→2→3→4. Never promote the
+      // currently playing deck: a card must not jump across the row when a
+      // deck starts/stops. Missing machines are simply omitted (no blanks).
+      .filter((p) => Number(p.number) >= 1 && Number(p.number) <= 4)
       .filter((p) => p.playing || p.state === 'playing' || p.paused || p.cued || p.loaded === true || p.title || p.artist)
-      .sort((a, b) => (Number(!!b.playing) - Number(!!a.playing)) || (Number(a.number) - Number(b.number)));
+      .sort((a, b) => Number(a.number) - Number(b.number));
   }
 
   function nowPlayingArtHtml(p, num) {
@@ -714,7 +718,7 @@ let nowPlayingSignature = '';
     state.battery = state.battery || { curId: -1, curBar: 0, candId: -1, candBar: 0, ev: 0, conf: 0 };
     state.link = state.link || { enabled: false, listening: false, error: '', node: '', interface: '', interfaces: [] };
     state.players = state.players || [];
-    state.update = state.update || { status: 'idle', current: state.version || '3.0.0', latest: state.version || '3.0.0' };
+    state.update = state.update || { status: 'idle', current: state.version || '3.0.1', latest: state.version || '3.0.1' };
   }
 
   function afterState(next) {
@@ -861,8 +865,8 @@ let nowPlayingSignature = '';
   function renderUpdate() {
     const u = (state && state.update) || {};
     const status = u.status || 'idle';
-    const latest = u.latest || (state && state.version) || '3.0.0';
-    const current = u.current || (state && state.version) || '3.0.0';
+    const latest = u.latest || (state && state.version) || '3.0.1';
+    const current = u.current || (state && state.version) || '3.0.1';
     const versionEl = $('#railVersion');
     if (versionEl) versionEl.textContent = current;
     const railEl = $('#railUpdate');
@@ -1283,7 +1287,7 @@ if (djNameInput) {
     const page = VALID_PAGES.includes(params.get('page')) ? params.get('page') : 'overview';
     currentPage = page;
     assignState({
-      version: '3.0.0', language: lang,
+      version: '3.0.1', language: lang,
       dataDir: 'D:\\DJ\\VJVision\\data',
       dbPath: 'D:\\DJ\\VJVision\\data\\VJVision.db', dbExists: true, songCount: 38,
       devices: [

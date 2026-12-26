@@ -1,6 +1,6 @@
-# VJVision 3.0.0 — macOS (Apple silicon / arm64)
+# VJVision 3.0.1 — macOS (Apple silicon / arm64)
 
-macOS 13+ native Swift/AppKit + system WKWebView port, aligned with Windows VJVision 3.0.0 (source baseline `5197ca2`). Version stays **3.0.0**.
+macOS 13+ native Swift/AppKit + system WKWebView port, aligned with Windows VJVision 3.0.1 (source baseline `5197ca2`). Version stays **3.0.1**.
 
 The console and visual UI reuse the repository's `src/ui/web/**` and `src/ui/web/viz/**` assets directly. No local HTTP port is opened; UI ↔ native traffic is an in-process WKWebView message bridge. Audio capture uses CoreAudio **input devices** (no WASAPI loopback; use a physical input or a virtual audio device). ProDJ Link is a read-only beat-link-cpp service. The auto-updater is Swift/Foundation with a `/bin/sh` helper.
 
@@ -23,7 +23,7 @@ open dist/VJVision.app
 
 Outputs:
 - `dist/VJVision.app` (ad-hoc signed; not Developer ID/notarized)
-- `dist/VJVision-3.0.0-macOS-arm64.zip` (zip root `VJVision.app/`)
+- `dist/VJVision-3.0.1-macOS-arm64.zip` (zip root `VJVision.app/`)
 - `dist/SHA256SUMS-macOS.txt` (binary + zip)
 
 Build steps: ① compile beat-link-cpp/deps from `third_party/beatlink-macos` via `macos/scripts/build_beatlink_macos.sh`; ② clang++ compile the shared C++ engine + `macos/cpp`; ③ swiftc compile `macos/Sources/{App,Console,Visual,Update}` and link `libbeatlink_macos.a`; ④ assemble the bundle: latest `src/ui/web` → `Contents/Resources/ConsoleWeb`, `Contents/Resources/Visual` → relative symlink to `ConsoleWeb/viz` (avoids duplicating ~30 MB fonts), `macos/Resources/Console` shim, licenses; ⑤ ad-hoc codesign, zip, SHA-256. Build paths in compiled artifacts are prefix-mapped to `/build`; private notes/evidence are not copied into the app.
@@ -43,7 +43,7 @@ Only cross-platform edits outside new macOS files are POSIX branches in `src/uti
 - **Visual**: latest Windows `src/ui/web/viz/**` in a WKWebView (`?demo=0`), including hero LCD (20 fixed slots, ON AIR red, DJ-name/STANDBY cycle), motion-v3 backgrounds/FX/performance modes, and full-screen zoom without local font/slot scaling. A Mac-only WKUserScript connects window-chrome buttons, drag/resize messages, minimised/full-screen states, and compensates WebKit's `cqw/cqh` zoom behaviour. `src/ui/web/viz` files are untouched.
 - **Audio/engine**: CoreAudio input → shared ring buffer → fingerprint/ChargeBar recognition; new 64-band log-frequency spectrum (8192-point zero-padded display FFT; BeatTracker keeps Mel pre-AGC bins); ProDJ metadata fallback while no fingerprint track is locked; reference-waveform 3-band display gain via `WaveformFinder`; engine exposes `vj_engine_read_level()` 64 display bins.
 - **ProDJ Link**: read-only beat-link-cpp macOS service. Launch warmup + warm worker; LINK OFF hides/clears fallback without tearing down the worker; LINK ON adopts the warm snapshot. Automatic device number policy on macOS: use free 4, otherwise listen-only 6 (never auto-claim 1–3 to avoid colliding with another VJVision instance); explicit 1–12 is supported. `VJ_LINK_FAULT_INJECT=no-devices` yields a deterministic ~3 s error path for tests. Encrypted player firmware may require an on-device “Unencrypted connection” confirmation; without it player status stays offline and no fake data is produced.
-- **Auto-update**: GitHub Releases check (default `api.github.com/repos/ichiryu0021/VJVision/releases?per_page=20`), ignores drafts/prereleases, highest stable semver. Selects only a macOS arm64 zip; checks asset byte size and GitHub `sha256:<hex>` digest; downloads to `<dataDir>/update-cache`. State machine: `idle/checking/upToDate/available/downloading/ready/error/applying` with Windows-compatible snapshot fields. It never restarts automatically: the user must press “Restart & update” and confirm again (`updateApply`). The helper waits for the old PID, extracts with `ditto`, backs up `VJVision.previous.app`, swaps the app atomically, and reopens; failures roll back and relaunch the old version. User data is never touched. No elevation prompt; a non-writable app folder is reported as an error. Env test hooks: `VJVISION_UPDATE_FEED_URL`, `VJVISION_UPDATE_ALLOW_INSECURE=1`. Current release v3.0.0 has only Windows assets and local version is 3.0.0, so the real check reports `upToDate`.
+- **Auto-update**: GitHub Releases check (default `api.github.com/repos/ichiryu0021/VJVision/releases?per_page=20`), ignores drafts/prereleases, highest stable semver. Selects only a macOS arm64 zip; checks asset byte size and GitHub `sha256:<hex>` digest; downloads to `<dataDir>/update-cache`. State machine: `idle/checking/upToDate/available/downloading/ready/error/applying` with Windows-compatible snapshot fields. It never restarts automatically: the user must press “Restart & update” and confirm again (`updateApply`). The helper waits for the old PID, extracts with `ditto`, backs up `VJVision.previous.app`, swaps the app atomically, and reopens; failures roll back and relaunch the old version. User data is never touched. No elevation prompt; a non-writable app folder is reported as an error. Env test hooks: `VJVISION_UPDATE_FEED_URL`, `VJVISION_UPDATE_ALLOW_INSECURE=1`. The release check compares against the newest stable GitHub Release and picks the matching macOS arm64 zip when present.
 - **Release contract**: bump `macos/Resources/App/Info.plist` `CFBundleShortVersionString`, `AppModel.stateSnapshot()["version"]`, and the zip name in `macos/build_macos.sh` together; publish `VJVision-X.Y.Z-macOS-arm64.zip` as a GitHub Release asset. Never publish from the Mac build script.
 
 ## Tests
@@ -79,7 +79,7 @@ Test fixtures use synthetic audio and placeholder identities. `macos/tests/fixtu
 | `macos/Sources/Visual/` | Windows `src/ui/web/viz` host, Mac-only WKUserScript shims, window lifecycle |
 | `macos/Sources/Update/` | `MacUpdateController`, semver, embedded `/bin/sh` helper |
 | `macos/Resources/Console/console_shim.js` | `window.chrome.webview` ↔ WKWebView bridge + Mac label overrides |
-| `macos/Resources/App/Info.plist` | bundle id `com.vjvision.macos`, version 3.0.0, min OS 13 |
+| `macos/Resources/App/Info.plist` | bundle id `com.vjvision.macos`, version 3.0.1, min OS 13 |
 | `macos/cpp/engine_*` | C ABI, shared engine worker, CoreAudio capture |
 | `macos/cpp/link_mac.*` | Qt-free read-only ProDJ Link service |
 | `macos/scripts/build_beatlink_macos.sh` | vendored beat-link-cpp + deps build |

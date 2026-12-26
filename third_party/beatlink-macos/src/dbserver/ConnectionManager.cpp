@@ -5,6 +5,7 @@
 #include "beatlink/DeviceUpdate.hpp"
 #include "beatlink/Util.hpp"
 
+#include <algorithm>
 #include <array>
 #include <asio.hpp>
 #include <chrono>
@@ -21,6 +22,13 @@ constexpr std::array<uint8_t, 19> DB_SERVER_QUERY_PACKET = {
     0x52, 0x65, 0x6d, 0x6f, 0x74, 0x65, 0x44, 0x42, 0x53, 0x65, 0x72, 0x76, 0x65, 0x72,
     0x00
 };
+// Rekordbox answers 0xffff while its database server is still starting.  It
+// is not a connectable port, and a cached 0xffff used to pin the whole
+// address to a SynSent connection forever (track info stayed "loading").
+constexpr int DB_SERVER_PORT_NOT_READY = 0xffff;
+bool isValidDBServerPort(int port) {
+    return port > 0 && port < DB_SERVER_PORT_NOT_READY;
+}
 } // namespace
 
 ConnectionManager& ConnectionManager::getInstance() {
@@ -60,12 +68,26 @@ int ConnectionManager::getPlayerDBServerPort(int player) {
         return -1;
     }
     const auto addr = announcement->getAddress().to_uint();
-    std::lock_guard<std::mutex> lock(dbServerMutex_);
-    auto it = dbServerPorts_.find(addr);
-    if (it == dbServerPorts_.end()) {
-        return -1;
+    {
+        std::lock_guard<std::mutex> lock(dbServerMutex_);
+        auto it = dbServerPorts_.find(addr);
+        if (it != dbServerPorts_.end()) {
+            if (isValidDBServerPort(it->second)) {
+                return it->second;
+            }
+            dbServerPorts_.erase(it);
+        }
     }
-    return it->second;
+    // No usable port yet.  Announcements only arrive once for a device that
+    // stays online, so the original deviceFound lookup is not enough when
+    // the first answer is 0xffff.  Keep a lookup in flight; callers poll
+    // this function on every status update and will pick up the port as soon
+    // as it becomes valid.
+    try {
+        beginPortLookup(*announcement);
+    } catch (...) {
+    }
+    return -1;
 }
 
 std::shared_ptr<Client> ConnectionManager::allocateClient(int targetPlayer, const std::string& description) {
@@ -85,16 +107,31 @@ std::shared_ptr<Client> ConnectionManager::allocateClient(int targetPlayer, cons
         throw std::runtime_error("Player " + std::to_string(targetPlayer) + " does not have a db server " + description);
     }
 
-    const int posingAsPlayerNumber = chooseAskingPlayerNumber(*announcement);
-    auto client = std::make_shared<Client>(announcement->getAddress(), dbServerPort, targetPlayer, posingAsPlayerNumber,
-                                           std::chrono::milliseconds(socketTimeout_.load()));
+    try {
+        const int posingAsPlayerNumber = chooseAskingPlayerNumber(*announcement);
+        auto client = std::make_shared<Client>(announcement->getAddress(), dbServerPort, targetPlayer, posingAsPlayerNumber,
+                                               std::chrono::milliseconds(socketTimeout_.load()));
 
-    ClientRecord record;
-    record.client = client;
-    record.useCount = 1;
-    record.lastUsed = std::chrono::steady_clock::now();
-    openClients_.insert({targetPlayer, record});
-    return client;
+        ClientRecord record;
+        record.client = client;
+        record.useCount = 1;
+        record.lastUsed = std::chrono::steady_clock::now();
+        openClients_.insert({targetPlayer, record});
+        return client;
+    } catch (...) {
+        // The player's dbserver may have restarted on a new port after it was
+        // discovered.  Do not keep hammering the stale TCP port: forget it and
+        // queue a fresh 12523 lookup for the next metadata request.
+        {
+            std::lock_guard<std::mutex> portLock(dbServerMutex_);
+            dbServerPorts_.erase(announcement->getAddress().to_uint());
+        }
+        try {
+            beginPortLookup(*announcement);
+        } catch (...) {
+        }
+        throw;
+    }
 }
 
 void ConnectionManager::closeClient(int targetPlayer) {
@@ -148,6 +185,27 @@ void ConnectionManager::closeIdleClients() {
     }
 }
 
+void ConnectionManager::beginPortLookup(const beatlink::DeviceAnnouncement& announcement) {
+    const auto addressKey = announcement.getAddress().to_uint();
+    {
+        std::lock_guard<std::mutex> lock(activeQueryMutex_);
+        if (activeQueries_.find(addressKey) != activeQueries_.end()) {
+            return;
+        }
+        activeQueries_[addressKey] = true;
+    }
+
+    try {
+        std::thread([this, announcement]() {
+            requestPlayerDBServerPort(announcement);
+        }).detach();
+    } catch (...) {
+        std::lock_guard<std::mutex> lock(activeQueryMutex_);
+        activeQueries_.erase(addressKey);
+        throw;
+    }
+}
+
 void ConnectionManager::requestPlayerDBServerPort(const beatlink::DeviceAnnouncement& announcement) {
     const auto addressKey = announcement.getAddress().to_uint();
     struct QueryGuard {
@@ -160,13 +218,19 @@ void ConnectionManager::requestPlayerDBServerPort(const beatlink::DeviceAnnounce
         }
     } guard{activeQueryMutex_, activeQueries_, addressKey};
 
-    for (int tries = 0; tries < 5; ++tries) {
+    // A player that is still booting can answer 0xffff ("dbserver not ready")
+    // for several seconds.  Keep asking in the background; the early retries
+    // stay fast, while the capped 2 s backoff covers a slow CDJ/rekordbox
+    // startup without busy-looping.  If every try is exhausted, the next
+    // getPlayerDBServerPort() poll starts another lookup.
+    constexpr int MAX_PORT_LOOKUP_ATTEMPTS = 30;
+    for (int tries = 0; tries < MAX_PORT_LOOKUP_ATTEMPTS; ++tries) {
         if (tries > 0) {
             // VJVision: a cold CDJ dbserver often refuses the first query while
             // the virtual player is still settling. The stock 1/2/3 s backoff
             // made first metadata wait 7-10 s; retry faster (0.25/0.5/0.75/1 s)
             // and let the pre-warmed start hide the remaining latency.
-            std::this_thread::sleep_for(std::chrono::milliseconds(250 * tries));
+            std::this_thread::sleep_for(std::chrono::milliseconds(std::min(250 * tries, 2000)));
         }
 
         try {
@@ -182,6 +246,11 @@ void ConnectionManager::requestPlayerDBServerPort(const beatlink::DeviceAnnounce
             reader.readFully(response.data(), response.size());
 
             const int portReturned = static_cast<int>(beatlink::Util::bytesToNumber(response.data(), 0, 2));
+            if (!isValidDBServerPort(portReturned)) {
+                // 0xffff means "not ready yet".  Do not cache it as a real
+                // port; retry above (or let a later poll restart the lookup).
+                continue;
+            }
             if (isRunning()) {
                 std::lock_guard<std::mutex> lock(dbServerMutex_);
                 dbServerPorts_[addressKey] = portReturned;
@@ -239,18 +308,7 @@ void ConnectionManager::start() {
             if (announcement.getDeviceNumber() == 25 && announcement.getDeviceName() == "NXS-GW") {
                 return;
             }
-            const auto addressKey = announcement.getAddress().to_uint();
-            {
-                std::lock_guard<std::mutex> lock(activeQueryMutex_);
-                if (activeQueries_.find(addressKey) != activeQueries_.end()) {
-                    return;
-                }
-                activeQueries_[addressKey] = true;
-            }
-
-            std::thread([this, announcement]() {
-                requestPlayerDBServerPort(announcement);
-            }).detach();
+            beginPortLookup(announcement);
         },
         [this](const beatlink::DeviceAnnouncement& announcement) {
             if (announcement.getDeviceNumber() == 25 && announcement.getDeviceName() == "NXS-GW") {

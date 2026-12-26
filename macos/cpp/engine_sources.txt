@@ -227,7 +227,7 @@ macos/cpp/engine_capture.mm        # CoreAudio HAL enumeration, AVFoundation TCC
 # ---------------------------------------------------------------------------
 # 9. VERSION / SOURCE HASHES (audio-core parity 5197ca2 handoff, 2026-12-25)
 # ---------------------------------------------------------------------------
-#   vj_engine_version() = "3.0.0-macos.audio-core.parity5197"
+#   vj_engine_version() = "3.0.1-macos.audio-core.parity5197"
 #   engine_mac.h        sha256 dcc71e7e…  (public C API, 27 functions)
 #   engine_core.cpp     sha256 0f4ed46e…
 #   engine_capture.mm   sha256 8ed407dd…  (unchanged from baseline)

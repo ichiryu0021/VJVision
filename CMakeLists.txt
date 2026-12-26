@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(VJVision VERSION 3.0.0 LANGUAGES C CXX)
+project(VJVision VERSION 3.0.1 LANGUAGES C CXX)
 
 # VJVision 2.0 — C++ rewrite (v1 was Python/dejavu).
 # Version single source of truth: project(VERSION ...) on line 2.
@@ -60,6 +60,17 @@ if(VJVC_WITH_QT)
         src/link/prodjlink_service.cpp
         src/update/updater.cpp
         src/ui/web/web.qrc
+        # The prebuilt beatlink.lib predates the dbserver port-refresh fix.
+        # Compile the patched ConnectionManager into the executable as well;
+        # an object passed to the linker takes precedence over a member of a
+        # static library, so the fixed implementation replaces the old one.
+        third_party/beatlink/src/dbserver/ConnectionManager.cpp
+        # Same override for the metadata cache deadlock fix (two decks sharing
+        # one track threw "resource deadlock would occur" and stopped updating).
+        third_party/beatlink/src/data/MetadataFinder.cpp
+        # The BeatGridFinder mirrors the same cached-track scan; TimeFinder
+        # starts it once metadata is fetched, so it needs the same lock fix.
+        third_party/beatlink/src/data/BeatGridFinder.cpp
     )
     set_target_properties(VJVision PROPERTIES AUTOMOC ON AUTORCC ON)
 endif()
@@ -101,7 +112,7 @@ if(VJVC_WITH_QT)
         "${BEATLINK_ROOT}/lib/utf8proc_static.lib"
         "${BEATLINK_ROOT}/lib/miniz.lib"
         ws2_32 mswsock iphlpapi)
-    target_compile_definitions(VJVision PRIVATE VJVC_WITH_QT=1 UNICODE _UNICODE WINVER=0x0A00 _WIN32_WINNT=0x0A00)
+    target_compile_definitions(VJVision PRIVATE VJVC_WITH_QT=1 UNICODE _UNICODE WINVER=0x0A00 _WIN32_WINNT=0x0A00 UTF8PROC_STATIC)
 endif()
 
 if(MSVC)

@@ -229,14 +229,22 @@ void BeatGridFinder::handleUpdate(const TrackMetadataUpdate& update) {
     }
 
     if (!lastBeatGrid || lastBeatGrid->dataReference != update.metadata->getTrackReference()) {
+        // Same shared-track path as MetadataFinder: copy the cached grid while
+        // locked, then call updateBeatGrid() after releasing hotCacheMutex_,
+        // because updateBeatGrid() takes that mutex itself.
+        std::shared_ptr<BeatGrid> sharedBeatGrid;
         {
             std::lock_guard<std::mutex> lock(hotCacheMutex_);
             for (const auto& [deck, beatGrid] : hotCache_) {
                 if (beatGrid && beatGrid->dataReference == update.metadata->getTrackReference()) {
-                    updateBeatGrid(update, beatGrid);
-                    return;
+                    sharedBeatGrid = beatGrid;
+                    break;
                 }
             }
+        }
+        if (sharedBeatGrid) {
+            updateBeatGrid(update, sharedBeatGrid);
+            return;
         }
 
         bool shouldRequest = false;

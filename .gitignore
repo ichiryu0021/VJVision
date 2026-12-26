@@ -89,6 +89,17 @@ installer_output/
 !third_party/beatlink/src/data/**
 !third_party/beatlink/deps/miniz/build/
 !third_party/beatlink/deps/miniz/build/**
+# The macOS vendor tree has the same data/ filenames, which the broad
+# "data/" rule above also swallowed.  Keep them tracked so a fresh clone
+# can actually run macos/build_macos.sh.
+!third_party/beatlink-macos/include/beatlink/data/
+!third_party/beatlink-macos/include/beatlink/data/**
+!third_party/beatlink-macos/src/data/
+!third_party/beatlink-macos/src/data/**
+# Generated miniz header consumed by the macOS beat-link build (the top-level
+# "build/" rule also ignored it; Windows already had an exception).
+!third_party/beatlink-macos/deps/miniz/build/
+!third_party/beatlink-macos/deps/miniz/build/**
 
 # --- macOS port: local build artifacts / generated test fixtures ---
 /macos/build/

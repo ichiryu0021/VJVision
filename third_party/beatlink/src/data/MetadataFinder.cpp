@@ -868,14 +868,25 @@ void MetadataFinder::handleUpdate(const beatlink::CdjStatus& update) {
     }
 
     if (!lastMetadata || lastMetadata->getTrackReference() != trackReference) {
+        // Another deck may already have the same track cached (for example two
+        // decks loaded from the same USB source).  Copy the shared_ptr while
+        // holding the cache lock, then release the lock before updateMetadata():
+        // updateMetadata() locks hotCacheMutex_ again, and calling it inside
+        // this loop threw "resource deadlock would occur" on MSVC whenever two
+        // decks shared a track, leaving the second deck stuck on old metadata.
+        std::shared_ptr<TrackMetadata> sharedMetadata;
         {
             std::lock_guard<std::mutex> lock(hotCacheMutex_);
             for (const auto& [deck, metadata] : hotCache_) {
                 if (metadata && metadata->getTrackReference() == trackReference) {
-                    updateMetadata(update, metadata);
-                    return;
+                    sharedMetadata = metadata;
+                    break;
                 }
             }
+        }
+        if (sharedMetadata) {
+            updateMetadata(update, sharedMetadata);
+            return;
         }
 
         if (beatlink::dbserver::ConnectionManager::getInstance().getPlayerDBServerPort(trackReference.getPlayer()) > 0 ||
@@ -907,7 +918,33 @@ void MetadataFinder::handleUpdate(const beatlink::CdjStatus& update) {
                                     trackReference.getPlayer(), data ? 1 : 0, ms, vjNowMs());
                         }
                         if (data) {
-                            updateMetadata(update, data);
+                            // Rapid track switching can leave an old metadata
+                            // fetch in flight while the deck already shows a
+                            // newer track.  Do not let that late reply overwrite
+                            // the current title/artist; the newer status will
+                            // issue (or has issued) its own request.
+                            bool stillCurrent = true;
+                            try {
+                                auto latest = beatlink::VirtualCdj::getInstance()
+                                                  .getLatestStatusFor(update.getDeviceNumber());
+                                if (auto latestCdj =
+                                        std::dynamic_pointer_cast<beatlink::CdjStatus>(latest)) {
+                                    const DataReference latestRef(
+                                        latestCdj->getTrackSourcePlayer(),
+                                        latestCdj->getTrackSourceSlot(),
+                                        latestCdj->getRekordboxId(),
+                                        latestCdj->getTrackType());
+                                    stillCurrent = (latestRef == trackReference);
+                                }
+                            } catch (...) {
+                            }
+                            if (stillCurrent) {
+                                updateMetadata(update, data);
+                            } else if (vjLinkDebug()) {
+                                fprintf(stderr, "[vjlink] md discard stale p=%d track=%d at %lld\n",
+                                        trackReference.getPlayer(), trackReference.getRekordboxId(),
+                                        vjNowMs());
+                            }
                         }
                     } catch (const std::exception& e) {
                         std::cerr << "MetadataFinder: Problem requesting track metadata: " << e.what() << std::endl;
