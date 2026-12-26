@@ -23,11 +23,11 @@ Windows 推荐使用安装器，macOS 推荐使用 DMG（内含 `Applications` �
 
 ## v3.0.0 (2026-12-25)
 
-**从 v2.2.2 升级到 3.0**：控制台重做为 WebView2 无边框档案控制台，视觉输出升级为 WebView2 机能风舞台；保留实时指纹识曲、音乐电池与音频响应可视化，并新增 ProDJ Link 只读状态与 GitHub Releases 自动更新。
+**从 v2.2.2 升级到 3.0**：控制台重做为 WebView2 无边框控制台，视觉输出升级为 WebView2 机能风舞台；保留实时指纹识曲、音乐电池与音频响应可视化，并新增 ProDJ Link 只读状态与 GitHub Releases 自动更新。
 
 ### ✨ 新增
 
-- **WebView2 档案控制台**：暗色档案机能风、无边框自绘标题栏、五页（总览 / ProLink / 曲库 / 视觉 / 识别）；UI ↔ C++ 进程内 WebMessage，不开放端口。
+- **WebView2 控制台**：暗色机能风、无边框自绘标题栏、五页（总览 / ProLink / 曲库 / 视觉 / 识别）；UI ↔ C++ 进程内 WebMessage，不开放端口。
 - **ProDJ Link Player Status（只读）**：1–6 号机状态、BPM/时间/曲名/艺人/封面；启动后台预热；参考波形匹配用于视觉增益；指纹命中优先于 ProDJ 兜底。
 - **机能风可视化**：左右分栏大舞台（圆形封面盘 + 大标题/遥测 + 频谱）；镜像柱 / 环形放射 / 瀑布三种模式；`RULER / MATRIX / RASTER` 节奏纹理；待机/背景媒体/遮罩/LOGO 等视觉设置；`F` 全屏、`Esc` 退出。
 - **Hero LCD 57 段屏**：STANDBY ↔ ON AIR ↔ DJ 名波次滚动；固定 20 字符槽位（小标居中锚定：ON AIR 7–12、DJ 名 5–14；大词左缘：STANDBY 0–6、DJ 名 0–9、长名至 19）；DJ 名上限 20；窗口/全屏同字号同槽位，不缩放。
