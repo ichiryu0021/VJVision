@@ -40,8 +40,9 @@ VJVision 监听 DJ 台输出音频，实时识别正在播放的曲目，并渲�
 | 资产 | 说明 |
 |---|---|
 | `VJVision-<version>-windows-x64-installer.exe` | Windows 安装包（Inno Setup；数据位于 `Documents\VJVision_data`；安装版自动更新走 UAC） |
-| `VJVision-<version>-windows-x64.zip` | Windows 便携 ZIP：解压即用，`data/` 与 exe 同目录；自动更新直接替换程序目录 |
-| `VJVision-<version>-macOS-arm64.zip` | macOS 13+（Apple silicon / arm64）便携 app：解压后 `VJVision.app`；ad-hoc 签名未 notarize（首次右键 → 打开）；自动更新替换 `.app` 并备份旧版 |
+| `VJVision-<version>-macOS-arm64.dmg` | macOS 13+（Apple silicon / arm64）安装映像：打开后把 `VJVision.app` 拖入 Applications；ad-hoc 签名未 notarize（首次右键 → 打开） |
+| `VJVision-<version>-windows-x64.zip` | Windows 便携 / 自动更新 ZIP：解压即用，`data/` 与 exe 同目录 |
+| `VJVision-<version>-macOS-arm64.zip` | macOS 自动更新 ZIP：解压后 `VJVision.app` 即可运行；自动更新替换 `.app` 并备份旧版 |
 
 - **Windows 10 / 11 x64**：需 WebView2 Runtime（Win11 自带；Win10 缺失时安装 Evergreen Runtime），4 GB+ 内存（分析大曲库建议 8 GB+）。
 - **macOS 13 Ventura 或更新，Apple silicon（arm64）**：系统 `WKWebView`/AppKit，无 Qt/FFmpeg 依赖；首次使用麦克风/本地网络/输入设备时按系统提示授权；系统混音需选择 BlackHole / Loopback 等虚拟输入设备。
@@ -103,4 +104,3 @@ bash macos/build_macos.sh --clean   # → dist/VJVision.app + dist/VJVision-3.0.
 - VJVision 自有代码：MIT（见 `LICENSE`）。
 - **Music Battery (ChargeBar) engine** by ichiryu, from VJVision (https://github.com/ichiryu0021/VJVision), MIT License — 复用/改写 `src/engine/charge_engine.*` 时须保留文件头版权与署名。
 - `third_party/beatlink`（beat-link-cpp）：EPL-2.0，独立 vendored 模块，许可/补丁说明见其目录；其它第三方许可随各自目录保留。
-

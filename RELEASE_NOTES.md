@@ -16,7 +16,10 @@
 |---|---:|---|
 | `VJVision-3.0.1-windows-x64.zip` | 45,334,519 B | `cac9e808738e624f20517df8862e3635bb7bbde73d93511b06e10fe84fe1e4ce` |
 | `VJVision-3.0.1-windows-x64-installer.exe` | 35,264,175 B | `5b03853ae8f3e4022bb876695f6e6b6990ee558558e8e347e843049867a7cf61` |
+| `VJVision-3.0.1-macOS-arm64.dmg` | 27,629,367 B | `8e20604d350f5c00fb13bb1a6417743498305dfc3716ad24510ec828a3f4d226` |
 | `VJVision-3.0.1-macOS-arm64.zip` | 26,880,314 B | `65a910d7f5c0dc90986f4117827368dcbb2d9c14e74544da8bd035421acb2585` |
+
+Windows 推荐使用安装器，macOS 推荐使用 DMG（内含 `Applications` 快捷方式）；两个 ZIP 保留作便携版和自动更新载荷。
 
 ## v3.0.0 (2026-12-25)
 
